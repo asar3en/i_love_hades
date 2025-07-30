@@ -1,5 +1,6 @@
 #include "hydraRootIncludes.h"
 
+namespace ILH {
 
 class AnalysisWrapper {
 private:
@@ -149,3 +150,5 @@ public:
 
     ~AnalysisWrapper() {}
 };
+
+}
