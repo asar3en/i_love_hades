@@ -11,7 +11,7 @@ namespace ILH {
         Double_t deltaPhi1, deltaPhi2;
         Double_t deltaTheta1, deltaTheta2;
         Double_t qInv;
-        std::array<std::vector<int>, 24>  wires;
+        std::array<int, 24>  wires;
     };
 
     class Particle {
@@ -30,11 +30,17 @@ namespace ILH {
 
         TLorentzVector momentumVector;
 
+        Double_t chi2;
+        Double_t R;
+        Double_t Z;
+
         std::array<std::vector<int>, 24>  wires; //mdc wires hit info from hparticlemetamather
 
+        Particle() {}
+
         Particle(Double_t m, Double_t p1, Double_t p2, Double_t t1, Double_t t2, ToFDetectorType t,
-                    TLorentzVector momV): mom(m), phi1(p1), phi2(p2), theta1(t1), theta2(t2), tofType(t),
-                    momentumVector(momV) {}
+                    TLorentzVector momV, Double_t chi, Double_t r, Double_t z): mom(m), phi1(p1), phi2(p2), theta1(t1), theta2(t2), tofType(t),
+                    momentumVector(momV), R(r), Z(z) {}
 
         ~Particle() {}
         

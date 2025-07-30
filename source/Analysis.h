@@ -1,0 +1,69 @@
+#ifndef _ANALYSIS_
+#define _ANALYSIS_
+#include "Particle.h"
+
+#define PARTICLE_TYPES_NUMBER 1
+#define CENTRALITY_CLASSES_NUMBER 1 //1 - 0-40 centralities into same array, anything more than 1 is described in constructor
+#define PLATES_NUMBER 15 //always stays 15
+#define FLAGS_NUMBER 2 //number of individual flags that will be analyzed
+
+#define SIG 0
+#define BG 1
+
+namespace ILH {
+
+    struct Event {
+        Long64_t eventID;
+
+        std::vector<ILH::Particle> particles;
+
+        Int_t centrality;
+        Int_t plate;
+    };
+
+    class Analysis{
+    private:
+        std::vector<ILH::Event> event_buffer[PARTICLE_TYPES_NUMBER][CENTRALITY_CLASSES_NUMBER][PLATES_NUMBER];
+
+        //cuts on beta momentum
+        TCutG * m_cutPBetaProtonToF;
+        TCutG * m_cutPBetaProtonRPC;
+        TCutG * m_cutPBetaDeuteronToF;
+        TCutG * m_cutPBetaDeuteronRPC;
+
+        //analysis histograms, LAST ARRAY INDEX = EITHER SIG OR BG
+        TH2D* hist_flagFill[2];
+
+        TH3D* hist_deltaPhi1_deltaTheta1_qinv    [FLAGS_NUMBER][PARTICLE_TYPES_NUMBER][CENTRALITY_CLASSES_NUMBER][2];
+        TH3D* hist_deltaPhi2_deltaTheta2_qinv    [FLAGS_NUMBER][PARTICLE_TYPES_NUMBER][CENTRALITY_CLASSES_NUMBER][2];
+        TH2D* hist_chi22_chi12_qinv              [FLAGS_NUMBER][PARTICLE_TYPES_NUMBER][CENTRALITY_CLASSES_NUMBER][2];
+        TH2D* hist_deltaR_qinv                   [FLAGS_NUMBER][PARTICLE_TYPES_NUMBER][CENTRALITY_CLASSES_NUMBER][2];
+        TH2D* hist_deltaZ_qinv                   [FLAGS_NUMBER][PARTICLE_TYPES_NUMBER][CENTRALITY_CLASSES_NUMBER][2];
+
+        TH1D* hist_histQinv                      [FLAGS_NUMBER][PARTICLE_TYPES_NUMBER][CENTRALITY_CLASSES_NUMBER][2];
+        TH1D* hist_correlationFunction           [FLAGS_NUMBER][PARTICLE_TYPES_NUMBER][CENTRALITY_CLASSES_NUMBER][2];
+
+        TH1D* hist_wireDistance                  [FLAGS_NUMBER][PARTICLE_TYPES_NUMBER][CENTRALITY_CLASSES_NUMBER][2];
+
+        void m_InsertIntoHist(ILH::Particle a, ILH::Particle b, int pType, int cent, int sigOrBG);
+
+        TRandom* m_RNG;
+
+    public:
+        void CreateHistograms();
+        void SaveHistograms(TString outFileName);
+
+        void FillSignal(Event& ev, int pType, int cent);
+
+        void Mixing(int pType, int cent, int plate);
+
+        Analysis() {
+            m_RNG = new TRandom();
+            this->CreateHistograms();
+        }
+        ~Analysis() {}
+    };
+
+}
+
+#endif
