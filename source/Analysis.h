@@ -22,14 +22,6 @@ namespace ILH {
     };
 
     class Analysis{
-    private:
-        std::vector<ILH::Event> event_buffer[PARTICLE_TYPES_NUMBER][CENTRALITY_CLASSES_NUMBER][PLATES_NUMBER];
-
-        //cuts on beta momentum
-        TCutG * m_cutPBetaProtonToF;
-        TCutG * m_cutPBetaProtonRPC;
-        TCutG * m_cutPBetaDeuteronToF;
-        TCutG * m_cutPBetaDeuteronRPC;
 
         //analysis histograms, LAST ARRAY INDEX = EITHER SIG OR BG
         TH2D* hist_flagFill[2];
@@ -50,6 +42,14 @@ namespace ILH {
         TRandom* m_RNG;
 
     public:
+        std::vector<ILH::Event> event_buffer[PARTICLE_TYPES_NUMBER][CENTRALITY_CLASSES_NUMBER][PLATES_NUMBER];
+
+        //cuts on beta momentum
+        TCutG * m_cutPBetaProtonToF;
+        TCutG * m_cutPBetaProtonRPC;
+        TCutG * m_cutPBetaDeuteronToF;
+        TCutG * m_cutPBetaDeuteronRPC;
+
         void CreateHistograms();
         void SaveHistograms(TString outFileName);
 

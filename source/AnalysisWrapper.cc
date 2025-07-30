@@ -1,6 +1,26 @@
 #include "hydraRootIncludes.h"
+#include "Analysis.h"
 
-namespace ILH {
+Int_t getTargetPlateNumber(Double_t eventZvertex) //for Mar19 data
+{ 
+	if(eventZvertex >= -63 && eventZvertex < -60) return 1;
+    else if(eventZvertex >= -60 && eventZvertex < -56.5) return 2;
+    else if(eventZvertex >= -56.5 && eventZvertex < -53) return 3;
+    else if(eventZvertex >= -53 && eventZvertex < -49) return 4;
+    else if(eventZvertex >= -49 && eventZvertex < -45.5) return 5;
+    else if(eventZvertex >= -45.5 && eventZvertex < -42) return 6;
+    else if(eventZvertex >= -42 && eventZvertex < -39) return 7;
+    else if(eventZvertex >= -39 && eventZvertex < -35.5) return 8;
+    else if(eventZvertex >= -35.5 && eventZvertex < -31.5) return 9;
+    else if(eventZvertex >= -31.5 && eventZvertex < -28) return 10;
+    else if(eventZvertex >= -28 && eventZvertex < -24.5) return 11;
+    else if(eventZvertex >= -24.5 && eventZvertex < -21) return 12;
+    else if(eventZvertex >= -21 && eventZvertex < -16.5) return 13;
+    else if(eventZvertex >= -16.5 && eventZvertex < -13.5) return 14;
+    else if(eventZvertex >= -13.5 && eventZvertex < -11) return 15;
+    else return -1;
+}
+
 
 class AnalysisWrapper {
 private:
@@ -124,8 +144,145 @@ private:
         cout << "Selected EPcorrection method is:  "  << m_evtChara.getStringEventPlaneCorrection(m_eEPcorr) << endl;
     }
 
-    void analysisLoop() {
+    std::array<std::vector<int>, 24> CreateTrackLayers(const HParticleWireInfo &wi)
+    {
+        std::array<std::vector<int>, 24> array;
 
+        for (std::size_t mod = 0; mod < 4; ++mod)
+            for (std::size_t lay = 0; lay < 6; ++lay)
+            {
+                std::vector<int> tmpVec;
+
+                if (wi.ar[mod][lay][0] > -1)
+                    tmpVec.push_back(static_cast<int>(wi.ar[mod][lay][0]));
+                if (wi.ar[mod][lay][1] > -1)
+                    tmpVec.push_back(static_cast<int>(wi.ar[mod][lay][1]));
+
+                array[mod * 6 + lay] = tmpVec;
+            }
+
+        return array;
+    }
+
+    void analysisLoop() {
+        Long64_t eventNumber = 0;
+
+        ILH::Analysis* analysis = new ILH::Analysis();
+
+        for(Long64_t event = 0; event < m_nEvents; event++ ) {
+            Int_t nbytes = m_loop->nextEvent(event); //get event
+
+            HTool::printProgress(event, m_nEvents, 1, "Analyzed events: ");
+
+            m_eventHeader = gHades->getCurrentEvent()->getHeader();
+            m_particleInfo = HCategoryManager::getObject(m_particleInfo, m_particleInfoCat, 0);
+            Int_t nTracks = m_particleCandCat->getEntries();
+            HGeomVector EventVertex = m_eventHeader->getVertexReco().getPos();
+
+            if (!m_particleInfo->isGoodEvent(Particle::kGoodVertexClust)
+                || !m_particleInfo->isGoodEvent(Particle::kGoodVertexCand)
+                || !m_particleInfo->isGoodEvent(Particle::kGoodSTART)
+                || !m_particleInfo->isGoodEvent(Particle::kNoFlashMDC)
+                || !m_particleInfo->isGoodEvent(Particle::kGoodTRIGGER)
+                || !m_particleInfo->isGoodEvent(Particle::kNoVETO)
+                || !m_particleInfo->isGoodEvent(Particle::kGoodSTARTVETO)
+                || !m_particleInfo->isGoodEvent(Particle::kGoodSTARTMETA)
+                || !m_particleInfo->isGoodEvent(Particle::kNoSTART)) continue;
+        
+            //-------------------------------------------------------------------------------
+            // Centrality & plate selection
+            //-------------------------------------------------------------------------------
+
+            Int_t centrality = m_evtChara.getCentralityClass(m_eCentEst, m_eCentClass);
+            //1(0-10%) - 7(60-70%) ... 0:Overflow max:Underflow
+            //1(0-5%) 2(5-10%) 3(10-15%), when set on k5
+            
+            Int_t plate = getTargetPlateNumber(EventVertex.getZ());
+            //number between 1-15, -1 means outside the target
+
+            if(centrality<1 || centrality>8 || plate<1) continue;
+            //take 0-40% centrality with good plate
+
+            //----------------------------- SET UP EVENTS TO GET INTO THE BUFFERS ----------------------
+
+            ILH::Event event_struct_protons;
+            event_struct_protons.eventID = eventNumber;
+            event_struct_protons.centrality = centrality;
+            event_struct_protons.plate = plate;
+
+            eventNumber++;
+
+
+            //---------------------------------------------------------------
+            m_sorter.cleanUp();
+            m_sorter.resetFlags(kTRUE,kTRUE,kTRUE,kTRUE);
+            m_sorter.fill(HParticleTrackSorter::selectHadrons); // fill only with good hadrons
+            m_sorter.selectBest(Particle::kIsBestRKSorter, Particle::kIsHadronSorter);
+
+
+            for (Int_t track = 0; track < nTracks; track++) {
+                m_particleCand = HCategoryManager::getObject(m_particleCand, m_particleCandCat, track); //get out particle
+                
+                if (!m_particleCand->isFlagBit(Particle::kIsUsed)){ /*check if passed through sorter*/ continue; }
+
+                    
+                //==========================================================
+                // Get some information about the patricle
+                //==========================================================
+                
+                const Short_t charge   = m_particleCand -> getCharge();
+                const Float_t mom      = m_particleCand -> getMomentum();
+                const Float_t beta     = m_particleCand -> getBeta();
+                const Short_t system   = m_particleCand -> getSystemUsed(); //whatever we hit RPC(0) or TOF(1)
+                const Float_t pt       = m_particleCand -> Pt();
+                const Float_t y        = m_particleCand -> Rapidity();
+                const Float_t dphi     = m_particleCand -> getPhi(); //attention they are in degrees not radians
+                const Float_t dtheta   = m_particleCand -> getTheta(); //degreeeeeeees!
+
+                // analiza
+                if((system == 0 && analysis->m_cutPBetaProtonRPC->IsInside(mom, beta)) || 
+                    (system == 1 && analysis->m_cutPBetaProtonToF->IsInside(mom, beta))) {     
+
+                    this->m_matcher->getWireInfoDirect(m_particleCand, m_wireInfo);          
+                    m_particleCand -> calc4vectorProperties(HPhysicsConstants::mass(14)); //14 - proton, 45 - deuteron
+                    TLorentzVector tl(m_particleCand->Px(), m_particleCand->Py(), m_particleCand->Pz(), m_particleCand->E());
+
+                    std::array<std::vector<int>, 24> wires = CreateTrackLayers(m_wireInfo);
+
+                    ILH::Particle particleStruct;
+                    particleStruct.mom = mom;
+                    particleStruct.momentumVector = tl;
+                    particleStruct.phi1 = m_particleCand->getPhi();
+                    particleStruct.phi2 = m_particleCand->getPhi2();
+                    particleStruct.theta1 = m_particleCand->getTheta();
+                    particleStruct.theta2 = m_particleCand->getTheta2();
+                    particleStruct.R = m_particleCand->getR();
+                    particleStruct.Z = m_particleCand->getZ();
+                    particleStruct.tofType = (system == 0) ? ILH::ToFDetectorType::RPC : ILH::ToFDetectorType::TOF;
+                    particleStruct.chi2 = m_particleCand->getChi2();
+
+                    particleStruct.wires = wires;
+
+                    event_struct_protons.particles.push_back(particleStruct);
+                }
+                
+            }
+
+            //for now it fills only 1 centrality and only protons
+            analysis->FillSignal(event_struct_protons, 0, 0);
+            analysis->event_buffer[0][0][event_struct_protons.plate -1].push_back(event_struct_protons);
+            
+            //mix and clear buffers if they exceed 15 events -- FOR PROTONS
+            for(int centrality = 0; centrality < CENTRALITY_CLASSES_NUMBER; centrality++) 
+                for(int plate = 0; plate < 15; plate++) 
+                    if(analysis->event_buffer[0][centrality][plate].size() > 15) {
+                        analysis->Mixing(0, centrality, plate);
+                        analysis->event_buffer[0][centrality][plate].clear();
+                    }
+        }
+
+        analysis->SaveHistograms(m_outfile);
+        delete analysis;
     }
 
 public:
@@ -150,5 +307,3 @@ public:
 
     ~AnalysisWrapper() {}
 };
-
-}
