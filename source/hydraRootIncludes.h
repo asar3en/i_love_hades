@@ -16,6 +16,7 @@
 #include "TROOT.h"
 #include "TFile.h"
 #include "TDirectory.h"
+#include "TSystemDirectory.h"
 
 //types stuff
 #include "TString.h"
