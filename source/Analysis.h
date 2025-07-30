@@ -5,7 +5,7 @@
 #define PARTICLE_TYPES_NUMBER 1
 #define CENTRALITY_CLASSES_NUMBER 1 //1 - 0-40 centralities into same array, anything more than 1 is described in constructor
 #define PLATES_NUMBER 15 //always stays 15
-#define FLAGS_NUMBER 2 //number of individual flags that will be analyzed
+#define FLAGS_NUMBER 5 //number of individual flags that will be analyzed
 
 #define SIG 0
 #define BG 1
@@ -31,6 +31,8 @@ namespace ILH {
         TH2D* hist_chi22_chi12_qinv              [FLAGS_NUMBER][PARTICLE_TYPES_NUMBER][CENTRALITY_CLASSES_NUMBER][2];
         TH2D* hist_deltaR_qinv                   [FLAGS_NUMBER][PARTICLE_TYPES_NUMBER][CENTRALITY_CLASSES_NUMBER][2];
         TH2D* hist_deltaZ_qinv                   [FLAGS_NUMBER][PARTICLE_TYPES_NUMBER][CENTRALITY_CLASSES_NUMBER][2];
+        TH2D* hist_dphi_dtheta                   [FLAGS_NUMBER][PARTICLE_TYPES_NUMBER][CENTRALITY_CLASSES_NUMBER][2];
+
 
         TH1D* hist_histQinv                      [FLAGS_NUMBER][PARTICLE_TYPES_NUMBER][CENTRALITY_CLASSES_NUMBER][2];
         TH1D* hist_correlationFunction           [FLAGS_NUMBER][PARTICLE_TYPES_NUMBER][CENTRALITY_CLASSES_NUMBER][2];
