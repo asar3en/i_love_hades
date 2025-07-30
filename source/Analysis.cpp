@@ -7,7 +7,7 @@ void ILH::Analysis::m_InsertIntoHist(ILH::Particle a, ILH::Particle b, int pType
     ILH::Particle A,B;
 
     //this helps with some weird shapes in histograms
-    if(m_RNG.Uniform() > 0.5) {
+    if(m_RNG->Uniform() > 0.5) {
             A = a;
             B = b;
     } else {
@@ -62,10 +62,17 @@ void ILH::Analysis::SaveHistograms(TString outFileName) {
     this->hist_flagFill[SIG] = new TH2D("flagFill", "", 1000, 0, 3000, FLAGS_NUMBER, 0.5, FLAGS_NUMBER + 0.5);
     this->hist_flagFill[BG] =  new TH2D("flagFillBG", "", 1000, 0, 3000, FLAGS_NUMBER, 0.5, FLAGS_NUMBER + 0.5);
 
+     const char* particleNames[3] = {"Protons", "Deuterons", "Protons-Deuterons"};
+
     for(int flag = 0; flag < FLAGS_NUMBER; flag++)
         for(int part = 0; part < PARTICLE_TYPES_NUMBER; part++)
             for(int cent = 0; cent < CENTRALITY_CLASSES_NUMBER; cent++)
                 for(int sigOrBG = 0; sigOrBG < 2; sigOrBG++) {
+
+        TString nameSig = TString::Format("%d_%s_cent_%d", flag, particleNames[part], cent);
+        TDirectory* dirCent = outFile->mkdir(nameSig);
+        dirCent->cd();
+
         this->hist_deltaPhi1_deltaTheta1_qinv  [flag][part][cent][sigOrBG]->Write();
         this->hist_deltaPhi2_deltaTheta2_qinv  [flag][part][cent][sigOrBG]->Write();
         this->hist_chi22_chi12_qinv            [flag][part][cent][sigOrBG]->Write();

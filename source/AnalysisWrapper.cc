@@ -65,9 +65,11 @@ private:
             {1,1,1,1} };
         HDst::setupSpectrometer("mar19",mdcMods,"rich,mdc,tof,rpc,shower,wall,start,tbox");
         HDst::setupParameterSources("root","","/cvmfs/hadessoft.gsi.de/param/real/mar19/allParam_Mar19_gen5_13042021.root","MAR19_dst_gen5");
+    
+        return true;
     }
 
-    void loadFiles(const std::string& path) {
+    void loadFiles(const TString& path) {
         if(m_maxFiles == -1)
             m_loop->addMultFiles(m_inputList); 
         else {
@@ -118,7 +120,7 @@ private:
 	    m_matcher->setUseEMC(kFALSE);
         masterTaskSet->add(m_matcher);
 
-        if(!m_particleCandCat | !m_particleInfoCat) {
+        if(!m_particleCandCat || !m_particleInfoCat) {
             std::cout << "RIP";
             exit(1);
         }
@@ -164,10 +166,36 @@ private:
         return array;
     }
 
+    void setUpCuts(ILH::Analysis* analysis) {
+        TFile* protonCuts = new TFile("/lustre/hades/user/mwitkows/cuts/protonCuts.root","open");
+
+        TFile* deuteronCuts = new TFile("/lustre/hades/user/mwitkows/cuts/deuteronCuts.root", "open");
+
+        analysis->m_cutPBetaProtonToF = protonCuts->Get<TCutG>("cut_ToFs2");
+        analysis->m_cutPBetaProtonRPC = protonCuts->Get<TCutG>("cut_RPCs2"); 
+
+        analysis->m_cutPBetaDeuteronToF = deuteronCuts->Get<TCutG>("cut_ToFs2");
+        analysis->m_cutPBetaDeuteronRPC = deuteronCuts->Get<TCutG>("cut_RPCs2");
+
+        if(!analysis->m_cutPBetaProtonToF) {
+            std::cout << "didn't get the cuts for protons!";
+            exit(1);
+        }
+        if(!analysis->m_cutPBetaDeuteronToF) {
+            std::cout << "didn't get the cuts for deuterons!";
+            exit(1);
+        }
+
+        protonCuts->Close();
+        deuteronCuts->Close();
+    }
+
     void analysisLoop() {
         Long64_t eventNumber = 0;
 
         ILH::Analysis* analysis = new ILH::Analysis();
+
+        this->setUpCuts(analysis);
 
         for(Long64_t event = 0; event < m_nEvents; event++ ) {
             Int_t nbytes = m_loop->nextEvent(event); //get event
@@ -295,12 +323,19 @@ public:
         m_sorter.init();
 
         this->setUpEvtChara();
+
         this->analysisLoop();
+        
 
         return true;
     }
 
-
+    AnalysisWrapper() {
+        m_inputList = "";
+        m_outfile = "test.root";
+        m_nEventsDesired = -1;
+        m_maxFiles = 1;
+    }
 
     AnalysisWrapper(TString inputlist, TString outfile, Long64_t nEventsDesired, Int_t maxFiles)
         :m_inputList(inputlist), m_outfile(outfile), m_nEventsDesired(nEventsDesired), m_maxFiles(maxFiles) {}
