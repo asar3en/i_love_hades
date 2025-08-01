@@ -18,33 +18,10 @@ void ILH::Analysis::m_InsertIntoHist(ILH::Particle a, ILH::Particle b, int pType
     ParticleDiff diff = ILH::Particle::GetParticleDifference(A,B);
     diff.wires = ILH::Particle::GetWireDistances(A,B);
 
-    //checks how many % of layers are close
-    auto checkCloseLayers = [diff](float cutoff, float fraction) -> bool {
-        float closeLayers = 0;
-        float totalLayers = 0;
-
-        for (const auto &dist : diff.wires)
-        {
-            if (dist != -1)
-            {
-                if (dist < cutoff)
-                    closeLayers += 1.;
-                
-                totalLayers += 1.;
-            }
-        }
-
-         if (totalLayers > 0)
-            return ( (closeLayers/totalLayers) > fraction) ? true : false;
-        else
-            return true;
-    };
- 
     auto checkIfEvenOneUnderCuttoff = [diff](float cutoff) -> bool {
         float closeLayers = 0;
         float totalLayers = 0;
         for (const auto &dist : diff.wires)
-        
             if (dist != -1)
                 if (dist < cutoff)
                     return true;
@@ -52,37 +29,27 @@ void ILH::Analysis::m_InsertIntoHist(ILH::Particle a, ILH::Particle b, int pType
         return false;
     };
 
-
-
     std::vector<int> flags;
 
     //HERE PUT ALL THE DIFFERENT FLAGS THAT YOU WANT TO LOOK AT
     if(true) flags.push_back(0);
-
     if(abs(diff.deltaPhi1) > 1 || abs(diff.deltaTheta1) > 1) flags.push_back(1);
     if(abs(diff.deltaPhi1) > 2 || abs(diff.deltaTheta1) > 2) flags.push_back(2);
     if(abs(diff.deltaPhi1) > 3 || abs(diff.deltaTheta1) > 3) flags.push_back(3);
     if(abs(diff.deltaPhi1) > 4 || abs(diff.deltaTheta1) > 4) flags.push_back(4);
+    if(abs(diff.deltaPhi1) > 5 || abs(diff.deltaTheta1) > 5) flags.push_back(5);
 
-    if(!checkCloseLayers(1, 0.2))  flags.push_back(5);
-    if(!checkCloseLayers(1, 0.4))  flags.push_back(6);
-    if(!checkCloseLayers(1, 0.6))  flags.push_back(7);
-    if(!checkCloseLayers(1, 0.8))  flags.push_back(8);
+    if(checkIfEvenOneUnderCuttoff(1) && (abs(diff.deltaPhi1) > 2 || abs(diff.deltaTheta1) > 2))  flags.push_back(6);
+    if(checkIfEvenOneUnderCuttoff(2) && (abs(diff.deltaPhi1) > 2 || abs(diff.deltaTheta1) > 2))  flags.push_back(7);
+    if(checkIfEvenOneUnderCuttoff(3) && (abs(diff.deltaPhi1) > 2 || abs(diff.deltaTheta1) > 2))  flags.push_back(8);
+    if(checkIfEvenOneUnderCuttoff(4) && (abs(diff.deltaPhi1) > 2 || abs(diff.deltaTheta1) > 2))  flags.push_back(9);
+    
+    if(checkIfEvenOneUnderCuttoff(1) && (abs(diff.deltaPhi1) > 3 || abs(diff.deltaTheta1) > 3))  flags.push_back(10);
+    if(checkIfEvenOneUnderCuttoff(2) && (abs(diff.deltaPhi1) > 3 || abs(diff.deltaTheta1) > 3))  flags.push_back(11);
+    if(checkIfEvenOneUnderCuttoff(3) && (abs(diff.deltaPhi1) > 3 || abs(diff.deltaTheta1) > 3))  flags.push_back(12);
+    if(checkIfEvenOneUnderCuttoff(4) && (abs(diff.deltaPhi1) > 3 || abs(diff.deltaTheta1) > 3))  flags.push_back(13);
+    
 
-    if(!checkCloseLayers(2, 0.2))  flags.push_back(9);
-    if(!checkCloseLayers(2, 0.4))  flags.push_back(10);
-    if(!checkCloseLayers(2, 0.6))  flags.push_back(11);
-    if(!checkCloseLayers(2, 0.8))  flags.push_back(12);
-
-    if(!checkCloseLayers(3, 0.2))  flags.push_back(13);
-    if(!checkCloseLayers(3, 0.4))  flags.push_back(14);
-    if(!checkCloseLayers(3, 0.6))  flags.push_back(15);
-    if(!checkCloseLayers(3, 0.8))  flags.push_back(16);
-
-    if(!checkIfEvenOneUnderCuttoff(1))  flags.push_back(17);
-    if(!checkIfEvenOneUnderCuttoff(2))  flags.push_back(18);
-    if(!checkIfEvenOneUnderCuttoff(3))  flags.push_back(19);
-    if(!checkIfEvenOneUnderCuttoff(4))  flags.push_back(20);
 
     for(int f : flags) {
         hist_flagFill[sigOrBG]->Fill(diff.qInv, f);
