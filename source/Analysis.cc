@@ -39,15 +39,20 @@ void ILH::Analysis::m_InsertIntoHist(ILH::Particle a, ILH::Particle b, int pType
     if(abs(diff.deltaPhi1) > 4 || abs(diff.deltaTheta1) > 4) flags.push_back(4);
     if(abs(diff.deltaPhi1) > 5 || abs(diff.deltaTheta1) > 5) flags.push_back(5);
 
-    if(checkIfEvenOneUnderCuttoff(1) && (abs(diff.deltaPhi1) > 2 || abs(diff.deltaTheta1) > 2))  flags.push_back(6);
-    if(checkIfEvenOneUnderCuttoff(2) && (abs(diff.deltaPhi1) > 2 || abs(diff.deltaTheta1) > 2))  flags.push_back(7);
-    if(checkIfEvenOneUnderCuttoff(3) && (abs(diff.deltaPhi1) > 2 || abs(diff.deltaTheta1) > 2))  flags.push_back(8);
-    if(checkIfEvenOneUnderCuttoff(4) && (abs(diff.deltaPhi1) > 2 || abs(diff.deltaTheta1) > 2))  flags.push_back(9);
+    if(checkIfEvenOneUnderCuttoff(1)) flags.push_back(6);
+    if(checkIfEvenOneUnderCuttoff(2)) flags.push_back(7);
+    if(checkIfEvenOneUnderCuttoff(3)) flags.push_back(8);
+    if(checkIfEvenOneUnderCuttoff(4)) flags.push_back(9);
+
+    if(checkIfEvenOneUnderCuttoff(1) && (abs(diff.deltaPhi1) > 2 || abs(diff.deltaTheta1) > 2))  flags.push_back(10);
+    if(checkIfEvenOneUnderCuttoff(2) && (abs(diff.deltaPhi1) > 2 || abs(diff.deltaTheta1) > 2))  flags.push_back(11);
+    if(checkIfEvenOneUnderCuttoff(3) && (abs(diff.deltaPhi1) > 2 || abs(diff.deltaTheta1) > 2))  flags.push_back(12);
+    if(checkIfEvenOneUnderCuttoff(4) && (abs(diff.deltaPhi1) > 2 || abs(diff.deltaTheta1) > 2))  flags.push_back(13);
     
-    if(checkIfEvenOneUnderCuttoff(1) && (abs(diff.deltaPhi1) > 3 || abs(diff.deltaTheta1) > 3))  flags.push_back(10);
-    if(checkIfEvenOneUnderCuttoff(2) && (abs(diff.deltaPhi1) > 3 || abs(diff.deltaTheta1) > 3))  flags.push_back(11);
-    if(checkIfEvenOneUnderCuttoff(3) && (abs(diff.deltaPhi1) > 3 || abs(diff.deltaTheta1) > 3))  flags.push_back(12);
-    if(checkIfEvenOneUnderCuttoff(4) && (abs(diff.deltaPhi1) > 3 || abs(diff.deltaTheta1) > 3))  flags.push_back(13);
+    if(checkIfEvenOneUnderCuttoff(1) && (abs(diff.deltaPhi1) > 3 || abs(diff.deltaTheta1) > 3))  flags.push_back(14);
+    if(checkIfEvenOneUnderCuttoff(2) && (abs(diff.deltaPhi1) > 3 || abs(diff.deltaTheta1) > 3))  flags.push_back(15);
+    if(checkIfEvenOneUnderCuttoff(3) && (abs(diff.deltaPhi1) > 3 || abs(diff.deltaTheta1) > 3))  flags.push_back(16);
+    if(checkIfEvenOneUnderCuttoff(4) && (abs(diff.deltaPhi1) > 3 || abs(diff.deltaTheta1) > 3))  flags.push_back(17);
     
 
 
