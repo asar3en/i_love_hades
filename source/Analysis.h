@@ -32,7 +32,9 @@ namespace ILH {
         TH2D* hist_deltaR_qinv                   [FLAGS_NUMBER][PARTICLE_TYPES_NUMBER][CENTRALITY_CLASSES_NUMBER][2];
         TH2D* hist_deltaZ_qinv                   [FLAGS_NUMBER][PARTICLE_TYPES_NUMBER][CENTRALITY_CLASSES_NUMBER][2];
         TH2D* hist_dphi_dtheta                   [FLAGS_NUMBER][PARTICLE_TYPES_NUMBER][CENTRALITY_CLASSES_NUMBER][2];
+        TH2D* hist_beta_mom                      [FLAGS_NUMBER][PARTICLE_TYPES_NUMBER][CENTRALITY_CLASSES_NUMBER][2];
 
+        TH2D* hist_qinv_wires                    [2];
 
         TH1D* hist_histQinv                      [FLAGS_NUMBER][PARTICLE_TYPES_NUMBER][CENTRALITY_CLASSES_NUMBER][2];
         TH1D* hist_correlationFunction           [FLAGS_NUMBER][PARTICLE_TYPES_NUMBER][CENTRALITY_CLASSES_NUMBER][2];

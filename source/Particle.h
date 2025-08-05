@@ -21,10 +21,12 @@ namespace ILH {
 
     public:
         Double_t mom;
+        Double_t beta;
 
         Double_t phi1, phi2;
 
         Double_t theta1, theta2;
+
 
         ToFDetectorType tofType;
 

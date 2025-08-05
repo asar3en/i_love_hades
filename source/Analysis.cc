@@ -18,14 +18,19 @@ void ILH::Analysis::m_InsertIntoHist(ILH::Particle a, ILH::Particle b, int pType
     ParticleDiff diff = ILH::Particle::GetParticleDifference(A,B);
     diff.wires = ILH::Particle::GetWireDistances(A,B);
 
+    int min_distance = 1e6;
+    for (const auto &dist : diff.wires)
+    if (dist != -1)
+        if (dist < min_distance) {
+            min_distance = dist;
+        }
+
     auto checkIfEvenOneUnderCuttoff = [diff](float cutoff) -> bool {
-        float closeLayers = 0;
-        float totalLayers = 0;
         for (const auto &dist : diff.wires)
             if (dist != -1)
-                if (dist < cutoff)
+                if (dist < cutoff) 
                     return true;
-            
+
         return false;
     };
 
@@ -54,7 +59,7 @@ void ILH::Analysis::m_InsertIntoHist(ILH::Particle a, ILH::Particle b, int pType
     if(checkIfEvenOneUnderCuttoff(3) && (abs(diff.deltaPhi1) > 3 || abs(diff.deltaTheta1) > 3))  flags.push_back(16);
     if(checkIfEvenOneUnderCuttoff(4) && (abs(diff.deltaPhi1) > 3 || abs(diff.deltaTheta1) > 3))  flags.push_back(17);
     
-
+    hist_qinv_wires[sigOrBG]->Fill(diff.qInv, min_distance);
 
     for(int f : flags) {
         hist_flagFill[sigOrBG]->Fill(diff.qInv, f);
@@ -68,12 +73,17 @@ void ILH::Analysis::m_InsertIntoHist(ILH::Particle a, ILH::Particle b, int pType
         hist_deltaZ_qinv                [f][pType][cent][sigOrBG]->Fill(diff.qInv, (A.Z - B.Z));
 
         hist_dphi_dtheta                [f][pType][cent][sigOrBG]->Fill(diff.deltaPhi1, diff.deltaTheta1);
+        hist_beta_mom                   [f][pType][cent][sigOrBG]->Fill(A.mom, A.beta);
+        hist_beta_mom                   [f][pType][cent][sigOrBG]->Fill(B.mom, B.beta);
     }
 }
 
 void ILH::Analysis::CreateHistograms() {
     this->hist_flagFill[SIG] = new TH2D("flagFill", "", 1000, 0, 3000, FLAGS_NUMBER, -0.5, FLAGS_NUMBER - 0.5);
     this->hist_flagFill[BG] =  new TH2D("flagFillBG", "", 1000, 0, 3000, FLAGS_NUMBER, -0.5, FLAGS_NUMBER - 0.5);
+    this->hist_qinv_wires[SIG] = new TH2D("qinv_wires_sig", "qinv_wires",2000,0, 3000, 20, -0.5, 19.5);
+    this->hist_qinv_wires[BG] = new TH2D("qinv_wires_bg", "qinv_wires",2000,0, 3000, 20, -0.5, 19.5);
+
 
     for(int flag = 0; flag < FLAGS_NUMBER; flag++)
         for(int part = 0; part < PARTICLE_TYPES_NUMBER; part++)
@@ -87,7 +97,8 @@ void ILH::Analysis::CreateHistograms() {
 
         this->hist_histQinv     [flag][part][cent][sigOrBG] = new TH1D("qinv_pair_signal", "Pair Qinv Signal", 1000, 0, 1000);
         this->hist_wireDistance [flag][part][cent][sigOrBG] = new TH1D("wire_distances", "Wire Distances", 16, -1.5, 14.5);              
-        this->hist_dphi_dtheta [flag][part][cent][sigOrBG] = new TH2D("dphi_dtheta", "DPhi vs DTheta",360,-360, 360, 360, -360, 360);
+        this->hist_dphi_dtheta  [flag][part][cent][sigOrBG] = new TH2D("dphi_dtheta", "DPhi vs DTheta",360,-360, 360, 360, -360, 360);
+        this->hist_beta_mom     [flag][part][cent][sigOrBG] = new TH2D("beta_mom", "beta(momentum)",1000,0, 3000, 1000, 0, 1.1);
     }
 }
 
@@ -96,6 +107,9 @@ void ILH::Analysis::SaveHistograms(TString outFileName) {
 
     this->hist_flagFill[SIG]->Write();
     this->hist_flagFill[BG]->Write();
+
+    this->hist_qinv_wires[SIG]->Write();
+    this->hist_qinv_wires[BG]->Write();
 
     TH2D* aha = (TH2D*) this->hist_flagFill[SIG]->Clone("flagFillDivided");
     aha->Divide(this->hist_flagFill[BG]);
@@ -121,7 +135,8 @@ void ILH::Analysis::SaveHistograms(TString outFileName) {
 
         this->hist_histQinv     [flag][part][cent][sigOrBG]->Write();
         this->hist_wireDistance [flag][part][cent][sigOrBG]->Write();       
-        this->hist_dphi_dtheta   [flag][part][cent][sigOrBG]->Write();           
+        this->hist_dphi_dtheta  [flag][part][cent][sigOrBG]->Write();           
+        this->hist_beta_mom     [flag][part][cent][sigOrBG]->Write();      
     }
 
     outFile->Close();
