@@ -117,11 +117,11 @@ private:
         m_particleCandCat = HCategoryManager::getCategory(catParticleCand);
         m_particleInfoCat = HCategoryManager::getCategory(catParticleEvtInfo);
 
-        HTaskSet *masterTaskSet = gHades->getTaskSet("all");
+        /*HTaskSet *masterTaskSet = gHades->getTaskSet("all");
         m_matcher = new HParticleMetaMatcher();
         m_matcher->setDebug();
 	    m_matcher->setUseEMC(kFALSE);
-        masterTaskSet->add(m_matcher);
+        masterTaskSet->add(m_matcher);*/
 
         if(!m_particleCandCat || !m_particleInfoCat) {
             std::cout << "RIP";
@@ -274,11 +274,12 @@ private:
                 if((system == 0 && analysis->m_cutPBetaProtonRPC->IsInside(mom, beta)) || 
                     (system == 1 && analysis->m_cutPBetaProtonToF->IsInside(mom, beta))) {     
 
-                    this->m_matcher->getWireInfoDirect(m_particleCand, m_wireInfo);          
+                    //this->m_matcher->getWireInfoDirect(m_particleCand, m_wireInfo);          
+                    
                     m_particleCand -> calc4vectorProperties(HPhysicsConstants::mass(14)); //14 - proton, 45 - deuteron
                     TLorentzVector tl(m_particleCand->Px(), m_particleCand->Py(), m_particleCand->Pz(), m_particleCand->E());
 
-                    std::array<std::vector<int>, 24> wires = CreateTrackLayers(m_wireInfo);
+                    //std::array<std::vector<int>, 24> wires = CreateTrackLayers(m_wireInfo);
 
                     ILH::Particle particleStruct;
                     particleStruct.mom = mom;
@@ -293,7 +294,7 @@ private:
                     particleStruct.tofType = (system == 0) ? ILH::ToFDetectorType::RPC : ILH::ToFDetectorType::TOF;
                     particleStruct.chi2 = m_particleCand->getChi2();
 
-                    particleStruct.wires = wires;
+                    //particleStruct.wires = wires;
 
                     event_struct_protons.particles.push_back(particleStruct);
                 }
