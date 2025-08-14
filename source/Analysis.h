@@ -23,27 +23,41 @@ namespace ILH {
 
     class Analysis{
 
-        //analysis histograms, LAST ARRAY INDEX = EITHER SIG OR BG
-        TH2D* hist_flagFill[2];
+        //analysis histograms
+        TH2D* hist_flagFill;
+        TH2D* hist_flagFill_BG;
 
-        TH3D* hist_deltaPhi1_deltaTheta1_qinv    [FLAGS_NUMBER][PARTICLE_TYPES_NUMBER][CENTRALITY_CLASSES_NUMBER][2];
-        TH3D* hist_deltaPhi2_deltaTheta2_qinv    [FLAGS_NUMBER][PARTICLE_TYPES_NUMBER][CENTRALITY_CLASSES_NUMBER][2];
-        TH2D* hist_chi22_chi12_qinv              [FLAGS_NUMBER][PARTICLE_TYPES_NUMBER][CENTRALITY_CLASSES_NUMBER][2];
-        TH2D* hist_deltaR_qinv                   [FLAGS_NUMBER][PARTICLE_TYPES_NUMBER][CENTRALITY_CLASSES_NUMBER][2];
-        TH2D* hist_deltaZ_qinv                   [FLAGS_NUMBER][PARTICLE_TYPES_NUMBER][CENTRALITY_CLASSES_NUMBER][2];
-        TH2D* hist_dphi_dtheta                   [FLAGS_NUMBER][PARTICLE_TYPES_NUMBER][CENTRALITY_CLASSES_NUMBER][2];
-        TH2D* hist_beta_mom                      [FLAGS_NUMBER][PARTICLE_TYPES_NUMBER][CENTRALITY_CLASSES_NUMBER][2];
+        TH3D* hist_deltaPhi1_deltaTheta1_qinv       [FLAGS_NUMBER][PARTICLE_TYPES_NUMBER][CENTRALITY_CLASSES_NUMBER];
+        TH3D* hist_deltaPhi2_deltaTheta2_qinv       [FLAGS_NUMBER][PARTICLE_TYPES_NUMBER][CENTRALITY_CLASSES_NUMBER];
+        TH2D* hist_dphi_dtheta                      [FLAGS_NUMBER][PARTICLE_TYPES_NUMBER][CENTRALITY_CLASSES_NUMBER];
+        TH2D* hist_chi22_chi12_qinv                 [FLAGS_NUMBER][PARTICLE_TYPES_NUMBER][CENTRALITY_CLASSES_NUMBER];
+        TH2D* hist_deltaR_qinv                      [FLAGS_NUMBER][PARTICLE_TYPES_NUMBER][CENTRALITY_CLASSES_NUMBER];
+        TH2D* hist_deltaZ_qinv                      [FLAGS_NUMBER][PARTICLE_TYPES_NUMBER][CENTRALITY_CLASSES_NUMBER];
+        TH2D* hist_beta_mom                         [FLAGS_NUMBER][PARTICLE_TYPES_NUMBER][CENTRALITY_CLASSES_NUMBER];
 
-        TH2D* hist_qinv_wires                    [2];
+        TH1D* hist_histQinv                         [FLAGS_NUMBER][PARTICLE_TYPES_NUMBER][CENTRALITY_CLASSES_NUMBER];
+        TH1D* hist_correlationFunction              [FLAGS_NUMBER][PARTICLE_TYPES_NUMBER][CENTRALITY_CLASSES_NUMBER];
 
-        TH1D* hist_histQinv                      [FLAGS_NUMBER][PARTICLE_TYPES_NUMBER][CENTRALITY_CLASSES_NUMBER][2];
-        TH1D* hist_correlationFunction           [FLAGS_NUMBER][PARTICLE_TYPES_NUMBER][CENTRALITY_CLASSES_NUMBER][2];
+        TH3D* hist_deltaPhi1_deltaTheta1_qinv_BG    [FLAGS_NUMBER][PARTICLE_TYPES_NUMBER][CENTRALITY_CLASSES_NUMBER];
+        TH3D* hist_deltaPhi2_deltaTheta2_qinv_BG    [FLAGS_NUMBER][PARTICLE_TYPES_NUMBER][CENTRALITY_CLASSES_NUMBER];
+        TH2D* hist_dphi_dtheta_BG                   [FLAGS_NUMBER][PARTICLE_TYPES_NUMBER][CENTRALITY_CLASSES_NUMBER];
+        TH2D* hist_chi22_chi12_qinv_BG              [FLAGS_NUMBER][PARTICLE_TYPES_NUMBER][CENTRALITY_CLASSES_NUMBER];
+        TH2D* hist_deltaR_qinv_BG                   [FLAGS_NUMBER][PARTICLE_TYPES_NUMBER][CENTRALITY_CLASSES_NUMBER];
+        TH2D* hist_deltaZ_qinv_BG                   [FLAGS_NUMBER][PARTICLE_TYPES_NUMBER][CENTRALITY_CLASSES_NUMBER];
+        TH2D* hist_beta_mom_BG                      [FLAGS_NUMBER][PARTICLE_TYPES_NUMBER][CENTRALITY_CLASSES_NUMBER];
 
-        TH1D* hist_wireDistance                  [FLAGS_NUMBER][PARTICLE_TYPES_NUMBER][CENTRALITY_CLASSES_NUMBER][2];
+        TH1D* hist_histQinv_BG                      [FLAGS_NUMBER][PARTICLE_TYPES_NUMBER][CENTRALITY_CLASSES_NUMBER];
+        TH1D* hist_correlationFunction_BG           [FLAGS_NUMBER][PARTICLE_TYPES_NUMBER][CENTRALITY_CLASSES_NUMBER];
 
-        void m_InsertIntoHist(ILH::Particle a, ILH::Particle b, int pType, int cent, int sigOrBG);
+        //mdc wire stuff
+        TH2D* hist_qinv_wires;
+        TH2D* hist_qinv_wires_BG;
+        TH1D* hist_wireDistance                  [FLAGS_NUMBER][PARTICLE_TYPES_NUMBER][CENTRALITY_CLASSES_NUMBER];
+        TH1D* hist_wireDistance_BG               [FLAGS_NUMBER][PARTICLE_TYPES_NUMBER][CENTRALITY_CLASSES_NUMBER];
 
         TRandom* m_RNG;
+
+        void m_InsertIntoHist(ILH::Particle a, ILH::Particle b, int pType, int cent, int sigOrBG);
 
     public:
         std::vector<ILH::Event> event_buffer[PARTICLE_TYPES_NUMBER][CENTRALITY_CLASSES_NUMBER][PLATES_NUMBER];

@@ -64,8 +64,8 @@ private:
             {1,1,1,1},
             {1,1,1,1} };
         HDst::setupSpectrometer("mar19",mdcMods,"rich,mdc,tof,rpc,shower,wall,start,tbox");
-        //HDst::setupParameterSources("root","","/cvmfs/hadessoft.gsi.de/param/real/mar19/allParam_Mar19_gen5_13042021.root","MAR19_dst_gen5");
-        HDst::setupParameterSources("root","","/cvmfs/hadessoft.gsi.de/param/sim/mar19/allParam_mar19_sim_run_16000_gen6_26102024.root","MAR19_dst_gen6");
+        HDst::setupParameterSources("root","","/cvmfs/hadessoft.gsi.de/param/real/mar19/allParam_Mar19_gen6_18112024.root","MAR19_dst_gen6");
+        //HDst::setupParameterSources("root","","/cvmfs/hadessoft.gsi.de/param/sim/mar19/allParam_mar19_sim_run_16000_gen6_26102024.root","MAR19_dst_gen6");
     
 
 
@@ -321,8 +321,8 @@ private:
 public:
     bool RunAnalysis() {
         this->setUpHadesObj();
-        //this->loadFiles("/lustre/nyx/hades/dst/mar19/gen6/ag158ag/3200A/070/root"); //path to gen6 silver-silver collisions dsts
-        this->loadFiles("/lustre/nyx/hades/dstsim/mar19/ag1580ag/gen6/bmax8.6/no_enhancement_gcalor/root"); //path to simulations
+        this->loadFiles("/lustre/nyx/hades/dst/mar19/gen6/ag158ag/3200A/070/root"); //path to gen6 silver-silver collisions dsts
+        //this->loadFiles("/lustre/nyx/hades/dstsim/mar19/ag1580ag/gen6/bmax8.6/no_enhancement_gcalor/root"); //path to simulations
         this->setLoopInputsAndGetEntries();
         this->getCategoriesAndMetaMatcher();
 
