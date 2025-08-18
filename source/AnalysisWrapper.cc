@@ -269,10 +269,12 @@ private:
                 const Float_t y        = m_particleCand -> Rapidity();
                 const Float_t dphi     = m_particleCand -> getPhi(); //attention they are in degrees not radians
                 const Float_t dtheta   = m_particleCand -> getTheta(); //degreeeeeeees!
+                const Float_t rapidity = m_particleCand->Rapidity();
 
                 // analiza
                 if((system == 0 && analysis->m_cutPBetaProtonRPC->IsInside(mom, beta)) || 
-                    (system == 1 && analysis->m_cutPBetaProtonToF->IsInside(mom, beta))) {     
+                    (system == 1 && analysis->m_cutPBetaProtonToF->IsInside(mom, beta))) { 
+                    analysis->hist_beta_mom_global->Fill(mom, beta);    
 
                     //this->m_matcher->getWireInfoDirect(m_particleCand, m_wireInfo);          
                     
@@ -293,6 +295,7 @@ private:
                     particleStruct.Z = m_particleCand->getZ();
                     particleStruct.tofType = (system == 0) ? ILH::ToFDetectorType::RPC : ILH::ToFDetectorType::TOF;
                     particleStruct.chi2 = m_particleCand->getChi2();
+                    particleStruct.rapidity = rapidity;
 
                     //particleStruct.wires = wires;
 
@@ -302,13 +305,15 @@ private:
             }
 
             //for now it fills only 1 centrality and only protons
-            analysis->FillSignal(event_struct_protons, 0, 0);
-            analysis->event_buffer[0][0][event_struct_protons.plate -1].push_back(event_struct_protons);
+            if(centrality > 0 && centrality <= 2 ) {
+                analysis->FillSignal(event_struct_protons, 0, 0);
+                analysis->event_buffer[0][0][event_struct_protons.plate -1].push_back(event_struct_protons);
+            }
             
             //mix and clear buffers if they exceed 15 events -- FOR PROTONS
             for(int centrality = 0; centrality < CENTRALITY_CLASSES_NUMBER; centrality++) 
                 for(int plate = 0; plate < 15; plate++) 
-                    if(analysis->event_buffer[0][centrality][plate].size() > 15) {
+                    if(analysis->event_buffer[0][centrality][plate].size() > 30) {
                         analysis->Mixing(0, centrality, plate);
                         analysis->event_buffer[0][centrality][plate].clear();
                     }

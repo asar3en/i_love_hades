@@ -3,7 +3,7 @@
 void ILH::Analysis::m_InsertIntoHist(ILH::Particle a, ILH::Particle b, int pType, int cent, int sigOrBG) {
     ILH::Particle A,B;
 
-    if(A.tofType != B.tofType)
+    if(a.tofType != b.tofType)
         return;
 
     //this helps with some weird shapes in histograms
@@ -20,14 +20,14 @@ void ILH::Analysis::m_InsertIntoHist(ILH::Particle a, ILH::Particle b, int pType
 
     int flags = 0b0;
 
-    //HERE PUT ALL THE DIFFERENT FLAGS THAT YOU WANT TO LOOK AT
-    if(true)                                                   flags |= (1 << 0);
-    if((abs(diff.deltaPhi1) > 1 || abs(diff.deltaTheta1) > 1)) flags |= (1 << 1);
-    if((abs(diff.deltaPhi1) > 2 || abs(diff.deltaTheta1) > 2)) flags |= (1 << 2);
-    if((abs(diff.deltaPhi1) > 3 || abs(diff.deltaTheta1) > 3)) flags |= (1 << 3);
-    if((abs(diff.deltaPhi1) > 4 || abs(diff.deltaTheta1) > 4)) flags |= (1 << 4);
-    if((abs(diff.deltaPhi1) > 5 || abs(diff.deltaTheta1) > 5)) flags |= (1 << 5);
+    bool lowRapidity =  (abs(A.rapidity) < 0.7) && (abs(B.rapidity) < 0.7);
+    bool angleCut = !((TMath::Abs(A.theta1*TMath::DegToRad() - B.theta1*TMath::DegToRad()) <0.04) && (TMath::Abs(A.phi1*TMath::DegToRad()-B.phi1*TMath::DegToRad()) <0.25));
 
+    //HERE PUT ALL THE DIFFERENT FLAGS THAT YOU WANT TO LOOK AT
+    if(true)   flags |= (1 << 0); //default all goes flag
+    if(angleCut) flags |= (1 << 1); //degree cuts with maria's values
+    if(lowRapidity) flags |= (1 << 2); //cut not taking into account pairs where one of protons <0.7 rapidity
+     if(lowRapidity && angleCut) flags |= (1 << 3);
 
     if(sigOrBG == 0)
     for(int i = 0; i < FLAGS_NUMBER; i++) {
@@ -48,7 +48,7 @@ void ILH::Analysis::m_InsertIntoHist(ILH::Particle a, ILH::Particle b, int pType
         hist_beta_mom                   [i][pType][cent]->Fill(B.mom, B.beta);
     }
 
-    if(sigOrBG == 1)
+    else if(sigOrBG == 1)
     for(int i = 0; i < FLAGS_NUMBER; i++) {
         if(!(flags & (1 << i)))
             continue;
@@ -74,6 +74,7 @@ void ILH::Analysis::CreateHistograms() {
     this->hist_qinv_wires = new TH2D("qinv_wires_sig", "qinv_wires",2000,0, 3000, 20, -0.5, 19.5);
     this->hist_qinv_wires_BG = new TH2D("qinv_wires_bg", "qinv_wires",2000,0, 3000, 20, -0.5, 19.5);
 
+    this->hist_beta_mom_global = new TH2D("beta_mom_global", "beta(momentum)",1000,0, 3000, 1000, 0, 1.1);
 
     for(int flag = 0; flag < FLAGS_NUMBER; flag++)
         for(int part = 0; part < PARTICLE_TYPES_NUMBER; part++)
@@ -107,6 +108,8 @@ void ILH::Analysis::CreateHistograms() {
 
 void ILH::Analysis::SaveHistograms(TString outFileName) {
     TFile* outFile = new TFile(outFileName, "RECREATE");
+
+    this->hist_beta_mom_global->Write();
 
     this->hist_flagFill->Write();
     this->hist_flagFill_BG->Write();

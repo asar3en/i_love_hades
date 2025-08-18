@@ -9,42 +9,34 @@ ILH::ParticleDiff ILH::Particle::GetParticleDifference(const Particle& a,const P
     diff.deltaTheta1 = fmod(a.theta1 - b.theta1, 360);
     diff.deltaTheta2 = fmod(a.theta2 - b.theta2, 360);
 
-    const Double_t tPx = a.momentumVector.Px() + b.momentumVector.Px();
-    const Double_t tPy = a.momentumVector.Py() + b.momentumVector.Py();
-    const Double_t tPz = a.momentumVector.Pz() + b.momentumVector.Pz();
-    const Double_t tE  = a.momentumVector.E()  + b.momentumVector.E();
+    TLorentzVector tlv1 = a.momentumVector;
+    TLorentzVector tlv2=  b.momentumVector;
 
-    const Double_t tPt = tPx * tPx + tPy * tPy;
-    const Double_t tMt = tE  * tE  - tPz * tPz;//mCVK
+    Double_t tPx = tlv1.Px() + tlv2.Px();
+    Double_t tPy = tlv1.Py() + tlv2.Py();
+    Double_t tPz = tlv1.Pz() + tlv2.Pz();
+    Double_t tE  = tlv1.E()  + tlv2.E();
+    Double_t tPt = tPx * tPx + tPy * tPy;
+    Double_t tMt = tE * tE - tPz * tPz;  // mCVK;
+    Double_t tM  = TMath::Sqrt(tMt - tPt);
+    tMt = TMath::Sqrt(tMt);
+    tPt = TMath::Sqrt(tPt);
 
-    const Double_t mt = TMath::Sqrt(tMt);
-    const Double_t Kt  = TMath::Sqrt(tPt); //MeV
-    const Double_t Kt_G = Kt/1000;//GeV
+   // Boost to LCMS
+    Double_t tBeta  = tPz / tE;
+    Double_t tGamma = tE / tMt;
+    Double_t fZ     = tGamma * (tlv1.Pz() - tBeta * tlv1.E());
+    Double_t tE1L   = tGamma * (tlv1.E() - tBeta * tlv1.Pz());
 
-    const Double_t tBeta = tPz / tE;
-    const Double_t tGamma = tE/ tMt;
+   // Transform to LCMS
+   // Rotate in transverse plane
+    Double_t fX = (tlv1.Px() * tPx + tlv1.Py() * tPy) / tPt;
+    Double_t fY = (-tlv1.Px() * tPy + tlv1.Py() * tPx) / tPt;
 
-    //transform to LCMS
-    const Double_t particle1lcms_pz = tGamma * (a.momentumVector.Pz() - tBeta * a.momentumVector.E());
-    const Double_t particle1lcms_e  = tGamma * (a.momentumVector.E()  - tBeta * a.momentumVector.Pz());
-    const Double_t particle2lcms_pz = tGamma * (b.momentumVector.Pz() - tBeta * b.momentumVector.E());
-    const Double_t particle2lcms_e  = tGamma * (b.momentumVector.E()  - tBeta * b.momentumVector.Pz());
-
-    //rotate in transverse plane
-    const Double_t particle1lcms_px = ( a.momentumVector.Px() * tPx + a.momentumVector.Py() * tPy) / Kt;
-    const Double_t particle1lcms_py = (-a.momentumVector.Px() * tPy + a.momentumVector.Py() * tPx) / Kt;
-    const Double_t particle2lcms_px = ( b.momentumVector.Px() * tPx + b.momentumVector.Py() * tPy) / Kt;
-    const Double_t particle2lcms_py = (-b.momentumVector.Px() * tPy + b.momentumVector.Py() * tPx) / Kt;
-
-    const Double_t QOut  = TMath::Abs(particle1lcms_px - particle2lcms_px);
-    const Double_t QSide = TMath::Abs(particle1lcms_py - particle2lcms_py);
-    const Double_t QLong = TMath::Abs(particle1lcms_pz - particle2lcms_pz);
-
-    const Double_t mDE = particle1lcms_e - particle2lcms_e;
-    const Double_t QInv = TMath::Sqrt(TMath::Abs(QOut * QOut + QSide * QSide + QLong * QLong - mDE * mDE));
-
-    diff.qInv = QInv;
-
+    // Boost to pair cms
+    fX = tMt / tM * (fX - tPt / tMt * tE1L);
+    Double_t fT = TMath::Sqrt(TMath::Abs(fY * fY + fX * fX + fZ * fZ));
+    diff.qInv = fT;
     return diff;
 }
 

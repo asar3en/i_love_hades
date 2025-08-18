@@ -5,7 +5,7 @@
 #define PARTICLE_TYPES_NUMBER 1
 #define CENTRALITY_CLASSES_NUMBER 1 //1 - 0-40 centralities into same array, anything more than 1 is described in constructor
 #define PLATES_NUMBER 15 //always stays 15
-#define FLAGS_NUMBER 6 //number of individual flags that will be analyzed
+#define FLAGS_NUMBER 4 //number of individual flags that will be analyzed
 
 #define SIG 0
 #define BG 1
@@ -60,6 +60,8 @@ namespace ILH {
         void m_InsertIntoHist(ILH::Particle a, ILH::Particle b, int pType, int cent, int sigOrBG);
 
     public:
+        TH2D* hist_beta_mom_global;
+
         std::vector<ILH::Event> event_buffer[PARTICLE_TYPES_NUMBER][CENTRALITY_CLASSES_NUMBER][PLATES_NUMBER];
 
         //cuts on beta momentum

@@ -27,11 +27,11 @@ namespace ILH {
 
         Double_t theta1, theta2;
 
-
         ToFDetectorType tofType;
 
         TLorentzVector momentumVector;
 
+        Double_t rapidity;
         Double_t chi2;
         Double_t R;
         Double_t Z;
