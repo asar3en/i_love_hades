@@ -3,7 +3,7 @@
 #include "Particle.h"
 
 #define PARTICLE_TYPES_NUMBER 1
-#define CENTRALITY_CLASSES_NUMBER 1 //1 - 0-40 centralities into same array, anything more than 1 is described in constructor
+#define CENTRALITY_CLASSES_NUMBER 3 //1 - 0-40 centralities into same array, anything more than 1 is described in constructor
 #define PLATES_NUMBER 15 //always stays 15
 #define FLAGS_NUMBER 4 //number of individual flags that will be analyzed
 
@@ -24,8 +24,8 @@ namespace ILH {
     class Analysis{
 
         //analysis histograms
-        TH2D* hist_flagFill;
-        TH2D* hist_flagFill_BG;
+        TH2D* hist_flagFill[PARTICLE_TYPES_NUMBER][CENTRALITY_CLASSES_NUMBER];
+        TH2D* hist_flagFill_BG[PARTICLE_TYPES_NUMBER][CENTRALITY_CLASSES_NUMBER];
 
         TH3D* hist_deltaPhi1_deltaTheta1_qinv       [FLAGS_NUMBER][PARTICLE_TYPES_NUMBER][CENTRALITY_CLASSES_NUMBER];
         TH3D* hist_deltaPhi2_deltaTheta2_qinv       [FLAGS_NUMBER][PARTICLE_TYPES_NUMBER][CENTRALITY_CLASSES_NUMBER];

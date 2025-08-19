@@ -66,8 +66,6 @@ private:
         HDst::setupSpectrometer("mar19",mdcMods,"rich,mdc,tof,rpc,shower,wall,start,tbox");
         HDst::setupParameterSources("root","","/cvmfs/hadessoft.gsi.de/param/real/mar19/allParam_Mar19_gen6_18112024.root","MAR19_dst_gen6");
         //HDst::setupParameterSources("root","","/cvmfs/hadessoft.gsi.de/param/sim/mar19/allParam_mar19_sim_run_16000_gen6_26102024.root","MAR19_dst_gen6");
-    
-
 
         return true;
     }
@@ -308,6 +306,14 @@ private:
             if(centrality > 0 && centrality <= 2 ) {
                 analysis->FillSignal(event_struct_protons, 0, 0);
                 analysis->event_buffer[0][0][event_struct_protons.plate -1].push_back(event_struct_protons);
+            }
+            if(centrality >2 && centrality <= 4 ) {
+                analysis->FillSignal(event_struct_protons, 0, 1);
+                analysis->event_buffer[0][1][event_struct_protons.plate -1].push_back(event_struct_protons);
+            }
+            if(centrality >4 && centrality <= 8 ) {
+                analysis->FillSignal(event_struct_protons, 0, 2);
+                analysis->event_buffer[0][2][event_struct_protons.plate -1].push_back(event_struct_protons);
             }
             
             //mix and clear buffers if they exceed 15 events -- FOR PROTONS

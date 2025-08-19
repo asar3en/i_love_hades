@@ -33,7 +33,7 @@ void ILH::Analysis::m_InsertIntoHist(ILH::Particle a, ILH::Particle b, int pType
     for(int i = 0; i < FLAGS_NUMBER; i++) {
         if(!(flags & (1 << i)))
             continue;
-        hist_flagFill->Fill(diff.qInv, i);
+        hist_flagFill[pType][cent]->Fill(diff.qInv, i);
 
         hist_histQinv                   [i][pType][cent]->Fill(diff.qInv);
 
@@ -52,7 +52,7 @@ void ILH::Analysis::m_InsertIntoHist(ILH::Particle a, ILH::Particle b, int pType
     for(int i = 0; i < FLAGS_NUMBER; i++) {
         if(!(flags & (1 << i)))
             continue;
-        hist_flagFill_BG->Fill(diff.qInv, i);
+        hist_flagFill_BG[pType][cent]->Fill(diff.qInv, i);
 
         hist_histQinv_BG                   [i][pType][cent]->Fill(diff.qInv);
         
@@ -69,8 +69,17 @@ void ILH::Analysis::m_InsertIntoHist(ILH::Particle a, ILH::Particle b, int pType
 }
 
 void ILH::Analysis::CreateHistograms() {
-    this->hist_flagFill = new TH2D("flagFill", "", 1000, 0, 3000, FLAGS_NUMBER, -0.5, FLAGS_NUMBER - 0.5);
-    this->hist_flagFill_BG =  new TH2D("flagFillBG", "", 1000, 0, 3000, FLAGS_NUMBER, -0.5, FLAGS_NUMBER - 0.5);
+    const char* particleNames[3] = {"Protons", "Deuterons", "Protons-Deuterons"};
+
+    for(int part = 0; part < PARTICLE_TYPES_NUMBER; part++)
+        for(int cent = 0; cent < CENTRALITY_CLASSES_NUMBER; cent++) {
+            TString nameSig = TString::Format("%s_flagFill_%d", particleNames[part], cent);
+            this->hist_flagFill[part][cent] = new TH2D(nameSig, "", 1000, 0, 3000, FLAGS_NUMBER, -0.5, FLAGS_NUMBER - 0.5);
+
+            TString nameSigBG = TString::Format("%s_flagFill_%d_BG", particleNames[part], cent);
+            this->hist_flagFill_BG[part][cent] =  new TH2D(nameSigBG, "", 1000, 0, 3000, FLAGS_NUMBER, -0.5, FLAGS_NUMBER - 0.5);
+    }
+
     this->hist_qinv_wires = new TH2D("qinv_wires_sig", "qinv_wires",2000,0, 3000, 20, -0.5, 19.5);
     this->hist_qinv_wires_BG = new TH2D("qinv_wires_bg", "qinv_wires",2000,0, 3000, 20, -0.5, 19.5);
 
@@ -108,20 +117,23 @@ void ILH::Analysis::CreateHistograms() {
 
 void ILH::Analysis::SaveHistograms(TString outFileName) {
     TFile* outFile = new TFile(outFileName, "RECREATE");
+    const char* particleNames[3] = {"Protons", "Deuterons", "Protons-Deuterons"};
 
     this->hist_beta_mom_global->Write();
 
-    this->hist_flagFill->Write();
-    this->hist_flagFill_BG->Write();
+    for(int part = 0; part < PARTICLE_TYPES_NUMBER; part++)
+        for(int cent = 0; cent < CENTRALITY_CLASSES_NUMBER; cent++) {
+            this->hist_flagFill[part][cent]->Write();
+            this->hist_flagFill_BG[part][cent]->Write();
+
+            TString nameSig = TString::Format("%s_flagFill_divided_%d", particleNames[part], cent);
+            TH2D* aha = (TH2D*) this->hist_flagFill[part][cent]->Clone(nameSig);
+            aha->Divide(this->hist_flagFill_BG[part][cent]);
+            aha->Write();
+        }
 
     this->hist_qinv_wires->Write();
     this->hist_qinv_wires_BG->Write();
-
-    TH2D* aha = (TH2D*) this->hist_flagFill->Clone("flagFillDivided");
-    aha->Divide(this->hist_flagFill_BG);
-    aha->Write();
-
-    const char* particleNames[3] = {"Protons", "Deuterons", "Protons-Deuterons"};
 
     for(int flag = 0; flag < FLAGS_NUMBER; flag++)
         for(int part = 0; part < PARTICLE_TYPES_NUMBER; part++)

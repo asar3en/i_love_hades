@@ -10,7 +10,7 @@ ILH::ParticleDiff ILH::Particle::GetParticleDifference(const Particle& a,const P
     diff.deltaTheta2 = fmod(a.theta2 - b.theta2, 360);
 
     TLorentzVector tlv1 = a.momentumVector;
-    TLorentzVector tlv2=  b.momentumVector;
+    TLorentzVector tlv2 = b.momentumVector;
 
     Double_t tPx = tlv1.Px() + tlv2.Px();
     Double_t tPy = tlv1.Py() + tlv2.Py();
