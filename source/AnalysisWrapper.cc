@@ -259,15 +259,9 @@ private:
                 // Get some information about the patricle
                 //==========================================================
                 
-                const Short_t charge   = m_particleCand -> getCharge();
                 const Float_t mom      = m_particleCand -> getMomentum();
                 const Float_t beta     = m_particleCand -> getBeta();
                 const Short_t system   = m_particleCand -> getSystemUsed(); //whatever we hit RPC(0) or TOF(1)
-                const Float_t pt       = m_particleCand -> Pt();
-                const Float_t y        = m_particleCand -> Rapidity();
-                const Float_t dphi     = m_particleCand -> getPhi(); //attention they are in degrees not radians
-                const Float_t dtheta   = m_particleCand -> getTheta(); //degreeeeeeees!
-                const Float_t rapidity = m_particleCand->Rapidity();
 
                 // analiza
                 if((system == 0 && analysis->m_cutPBetaProtonRPC->IsInside(mom, beta)) || 
@@ -282,19 +276,18 @@ private:
                     //std::array<std::vector<int>, 24> wires = CreateTrackLayers(m_wireInfo);
 
                     ILH::Particle particleStruct;
-                    particleStruct.mom = mom;
-                    particleStruct.beta = beta;
+                    particleStruct.mom            = mom;
+                    particleStruct.beta           = beta;
                     particleStruct.momentumVector = tl;
-                    particleStruct.phi1 = m_particleCand->getPhi();
-                    particleStruct.phi2 = m_particleCand->getPhi2();
-                    particleStruct.theta1 = m_particleCand->getTheta();
-                    particleStruct.theta2 = m_particleCand->getTheta2();
-                    particleStruct.R = m_particleCand->getR();
-                    particleStruct.Z = m_particleCand->getZ();
-                    particleStruct.tofType = (system == 0) ? ILH::ToFDetectorType::RPC : ILH::ToFDetectorType::TOF;
-                    particleStruct.chi2 = m_particleCand->getChi2();
-                    particleStruct.rapidity = rapidity;
-
+                    particleStruct.phi1           = m_particleCand->getPhi();
+                    particleStruct.phi2           = m_particleCand->getPhi2();
+                    particleStruct.theta1         = m_particleCand->getTheta();
+                    particleStruct.theta2         = m_particleCand->getTheta2();
+                    particleStruct.R              = m_particleCand->getR();
+                    particleStruct.Z              = m_particleCand->getZ();
+                    particleStruct.tofType        = (system == 0) ? ILH::ToFDetectorType::RPC : ILH::ToFDetectorType::TOF;
+                    particleStruct.chi2           = m_particleCand->getChi2();
+                    particleStruct.rapidity       = m_particleCand->Rapidity();;
                     //particleStruct.wires = wires;
 
                     event_struct_protons.particles.push_back(particleStruct);
@@ -307,11 +300,11 @@ private:
                 analysis->FillSignal(event_struct_protons, 0, 0);
                 analysis->event_buffer[0][0][event_struct_protons.plate -1].push_back(event_struct_protons);
             }
-            if(centrality >2 && centrality <= 4 ) {
+            if(centrality > 2 && centrality <= 4 ) {
                 analysis->FillSignal(event_struct_protons, 0, 1);
                 analysis->event_buffer[0][1][event_struct_protons.plate -1].push_back(event_struct_protons);
             }
-            if(centrality >4 && centrality <= 8 ) {
+            if(centrality > 4 && centrality <= 8 ) {
                 analysis->FillSignal(event_struct_protons, 0, 2);
                 analysis->event_buffer[0][2][event_struct_protons.plate -1].push_back(event_struct_protons);
             }

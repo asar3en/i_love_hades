@@ -7,15 +7,15 @@
 void pretty_corr_funs() {
     const char* particleNames[3] = {"Protons", "Deuterons", "Protons-Deuterons"};
 
-    TFile* f = new TFile("../root_files/dane.root", "open");
+    TFile* f = new TFile("../root_files/full_d.root", "open");
 
-    TFile* output = new TFile("../root_files/output.root", "recreate");
+    TFile* output = new TFile("../root_files/output_d_bad.root", "recreate");
     for(int part = 0; part < PARTICLE_TYPES_NUMBER; part++)
         for(int cent = 0; cent < CENTRALITY_CLASSES_NUMBER; cent++) {
             TString nameSig = TString::Format("%s_flagFill_divided_%d", particleNames[part], cent);
             TH2D* flagFillDivided = f->Get<TH2D>(nameSig);
 
-            for(int flag = 0; flag < 4; flag++) {
+            for(int flag = 0; flag < 2; flag++) {
                 TString nameSigDir = TString::Format("%d_%s_cent_%d", flag, particleNames[part], cent);
                 f->cd(nameSigDir);
 
@@ -32,7 +32,7 @@ void pretty_corr_funs() {
                 proj_flag->SetMarkerColor(kSpring+4);
                 proj_flag->SetMarkerSize(3);
                 proj_flag->GetYaxis()->SetRangeUser(0,2);
-                proj_flag->GetXaxis()->SetRangeUser(0,160);
+                proj_flag->GetXaxis()->SetRangeUser(0,300);
                 proj_flag->Scale(1.0/proj_flag->GetBinContent(50));
 
                 output->cd();

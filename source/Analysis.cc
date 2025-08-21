@@ -26,8 +26,11 @@ void ILH::Analysis::m_InsertIntoHist(ILH::Particle a, ILH::Particle b, int pType
     //HERE PUT ALL THE DIFFERENT FLAGS THAT YOU WANT TO LOOK AT
     if(true)   flags |= (1 << 0); //default all goes flag
     if(angleCut) flags |= (1 << 1); //degree cuts with maria's values
-    if(lowRapidity) flags |= (1 << 2); //cut not taking into account pairs where one of protons <0.7 rapidity
-     if(lowRapidity && angleCut) flags |= (1 << 3);
+    if(!((TMath::Abs(A.theta1 - B.theta1) < 1) && (TMath::Abs(A.phi1-B.phi1) < 1))) flags |= (1 << 2); 
+    if(!((TMath::Abs(A.theta1 - B.theta1) < 2) && (TMath::Abs(A.phi1-B.phi1) < 2))) flags |= (1 << 3); 
+    if(!((TMath::Abs(A.theta1 - B.theta1) < 3) && (TMath::Abs(A.phi1-B.phi1) < 3))) flags |= (1 << 4); 
+    if(!((TMath::Abs(A.theta1 - B.theta1) < 4) && (TMath::Abs(A.phi1-B.phi1) < 4))) flags |= (1 << 5); 
+    if(!((TMath::Abs(A.theta1 - B.theta1) < 5) && (TMath::Abs(A.phi1-B.phi1) < 5))) flags |= (1 << 6); 
 
     if(sigOrBG == 0)
     for(int i = 0; i < FLAGS_NUMBER; i++) {
