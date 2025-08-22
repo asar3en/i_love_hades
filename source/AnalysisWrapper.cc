@@ -170,28 +170,38 @@ private:
     void setUpCuts(ILH::Analysis* analysis) {
         TFile* protonCuts = new TFile("/lustre/hades/user/mwitkows/cuts/protonCuts.root","open");
 
-        TFile* deuteronCuts = new TFile("/lustre/hades/user/mwitkows/cuts/deuteronCuts.root", "open");
+        TFile* deuteronCuts_dEdx = new TFile("/lustre/hades/user/mwitkows/cuts/Mar19AgAg1580_Gen6.root", "open");
+        TFile* deuteronCuts_betaMom = new TFile("/lustre/hades/user/mwitkows/cuts/deuteronCuts.root", "open");
 
-        analysis->m_cutPBetaProtonToF = protonCuts->Get<TCutG>("cut_ToFs2");
-        analysis->m_cutPBetaProtonRPC = protonCuts->Get<TCutG>("cut_RPCs2"); 
+        analysis->m_cutPBetaProtonToFbetaMom = protonCuts->Get<TCutG>("cut_ToFs2");
+        analysis->m_cutPBetaProtonRPCbetaMom = protonCuts->Get<TCutG>("cut_RPCs2"); 
 
-        analysis->m_cutPBetaDeuteronToF = deuteronCuts->Get<TCutG>("cut_ToFs2");
-        analysis->m_cutPBetaDeuteronRPC = deuteronCuts->Get<TCutG>("cut_RPCs2");
+        analysis->m_cutPBetaDeuteronToFdEdx = deuteronCuts_dEdx->Get<TCutG>("tcgPdEdxMDCDeuteronRPC2Sig");
+        analysis->m_cutPBetaDeuteronRPCdEdx = deuteronCuts_dEdx->Get<TCutG>("tcgPdEdxMDCDeuteronTOF2Sig");
 
-        if(!analysis->m_cutPBetaProtonToF) {
+        analysis->m_cutPBetaDeuteronToFbetaMom = deuteronCuts_betaMom->Get<TCutG>("cut_ToFs2"); 
+        analysis->m_cutPBetaDeuteronRPCbetaMom = deuteronCuts_betaMom->Get<TCutG>("cut_RPCs2"); 
+
+        if(!analysis->m_cutPBetaProtonRPCbetaMom) {
             std::cout << "didn't get the cuts for protons!";
             exit(1);
         }
-        if(!analysis->m_cutPBetaDeuteronToF) {
+        if(!analysis->m_cutPBetaDeuteronRPCdEdx) {
             std::cout << "didn't get the cuts for deuterons!";
             exit(1);
         }
 
         protonCuts->Close();
-        deuteronCuts->Close();
+        deuteronCuts_dEdx->Close();
+        deuteronCuts_betaMom->Close();
     }
 
     void analysisLoop() {
+        int massId;
+        if(TARGET_PARTICLE == 0) massId = 14;
+        if(TARGET_PARTICLE == 1) massId = 45;
+        if(TARGET_PARTICLE == 2) massId = -1; 
+
         Long64_t eventNumber = 0;
 
         ILH::Analysis* analysis = new ILH::Analysis();
@@ -263,14 +273,39 @@ private:
                 const Float_t beta     = m_particleCand -> getBeta();
                 const Short_t system   = m_particleCand -> getSystemUsed(); //whatever we hit RPC(0) or TOF(1)
 
+                analysis->hist_mom_dedx_mdc_global->Fill(mom, m_particleCand->getMdcdEdx());  
+
+                bool passConditionTof = false;
+                bool passConditionRPC = false;
+
+                //if wanted particle = 1, checks for deuteron cuts
+                if(TARGET_PARTICLE == 0){
+                    passConditionRPC = 
+                    (system == 0) && analysis->m_cutPBetaProtonRPCbetaMom->IsInside(mom, beta);
+
+                    passConditionTof = 
+                    (system == 1) && analysis->m_cutPBetaProtonToFbetaMom->IsInside(mom, beta);
+                }
+
+                if(TARGET_PARTICLE == 1){
+                    passConditionRPC = 
+                    (system == 0) && analysis->m_cutPBetaDeuteronRPCbetaMom->IsInside(mom, beta) 
+                    && analysis->m_cutPBetaDeuteronRPCdEdx->IsInside(mom, m_particleCand->getMdcdEdx());
+
+                    passConditionTof = 
+                    (system == 1) && analysis->m_cutPBetaDeuteronToFbetaMom->IsInside(mom, beta) 
+                    && analysis->m_cutPBetaDeuteronToFdEdx->IsInside(mom, m_particleCand->getMdcdEdx());
+                }
+
+
                 // analiza
-                if((system == 0 && analysis->m_cutPBetaProtonRPC->IsInside(mom, beta)) || 
-                    (system == 1 && analysis->m_cutPBetaProtonToF->IsInside(mom, beta))) { 
-                    analysis->hist_beta_mom_global->Fill(mom, beta);    
+                if(passConditionRPC || passConditionTof) {  
+                    analysis->hist_mom_dedx_mdc_global_deuterons->Fill(mom, m_particleCand->getMdcdEdx());
+                    analysis->hist_beta_mom_global->Fill(mom, beta); 
 
                     //this->m_matcher->getWireInfoDirect(m_particleCand, m_wireInfo);          
                     
-                    m_particleCand -> calc4vectorProperties(HPhysicsConstants::mass(14)); //14 - proton, 45 - deuteron
+                    m_particleCand -> calc4vectorProperties(HPhysicsConstants::mass(massId)); //14 - proton, 45 - deuteron
                     TLorentzVector tl(m_particleCand->Px(), m_particleCand->Py(), m_particleCand->Pz(), m_particleCand->E());
 
                     //std::array<std::vector<int>, 24> wires = CreateTrackLayers(m_wireInfo);
@@ -298,23 +333,23 @@ private:
             //for now it fills only 1 centrality and only protons
             if(centrality > 0 && centrality <= 2 ) {
                 analysis->FillSignal(event_struct_protons, 0, 0);
-                analysis->event_buffer[0][0][event_struct_protons.plate -1].push_back(event_struct_protons);
+                analysis->event_buffer[0][event_struct_protons.plate -1].push_back(event_struct_protons);
             }
             if(centrality > 2 && centrality <= 4 ) {
                 analysis->FillSignal(event_struct_protons, 0, 1);
-                analysis->event_buffer[0][1][event_struct_protons.plate -1].push_back(event_struct_protons);
+                analysis->event_buffer[1][event_struct_protons.plate -1].push_back(event_struct_protons);
             }
             if(centrality > 4 && centrality <= 8 ) {
                 analysis->FillSignal(event_struct_protons, 0, 2);
-                analysis->event_buffer[0][2][event_struct_protons.plate -1].push_back(event_struct_protons);
+                analysis->event_buffer[2][event_struct_protons.plate -1].push_back(event_struct_protons);
             }
             
             //mix and clear buffers if they exceed 15 events -- FOR PROTONS
             for(int centrality = 0; centrality < CENTRALITY_CLASSES_NUMBER; centrality++) 
                 for(int plate = 0; plate < 15; plate++) 
-                    if(analysis->event_buffer[0][centrality][plate].size() > 30) {
+                    if(analysis->event_buffer[centrality][plate].size() > 30) {
                         analysis->Mixing(0, centrality, plate);
-                        analysis->event_buffer[0][centrality][plate].clear();
+                        analysis->event_buffer[centrality][plate].clear();
                     }
         }
 

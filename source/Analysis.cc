@@ -36,84 +36,84 @@ void ILH::Analysis::m_InsertIntoHist(ILH::Particle a, ILH::Particle b, int pType
     for(int i = 0; i < FLAGS_NUMBER; i++) {
         if(!(flags & (1 << i)))
             continue;
-        hist_flagFill[pType][cent]->Fill(diff.qInv, i);
+        hist_flagFill[cent]->Fill(diff.qInv, i);
 
-        hist_histQinv                   [i][pType][cent]->Fill(diff.qInv);
+        hist_histQinv                   [i][cent]->Fill(diff.qInv);
 
-        hist_deltaPhi1_deltaTheta1_qinv [i][pType][cent]->Fill(diff.qInv, diff.deltaPhi1, diff.deltaTheta1);
-        hist_deltaPhi2_deltaTheta2_qinv [i][pType][cent]->Fill(diff.qInv, diff.deltaPhi2, diff.deltaTheta2);
-        hist_chi22_chi12_qinv           [i][pType][cent]->Fill(diff.qInv, (A.chi2*B.chi2));
-        hist_deltaR_qinv                [i][pType][cent]->Fill(diff.qInv, (A.R - B.R));
-        hist_deltaZ_qinv                [i][pType][cent]->Fill(diff.qInv, (A.Z - B.Z));
+        hist_deltaPhi1_deltaTheta1_qinv [i][cent]->Fill(diff.qInv, diff.deltaPhi1, diff.deltaTheta1);
+        hist_deltaPhi2_deltaTheta2_qinv [i][cent]->Fill(diff.qInv, diff.deltaPhi2, diff.deltaTheta2);
+        hist_chi22_chi12_qinv           [i][cent]->Fill(diff.qInv, (A.chi2*B.chi2));
+        hist_deltaR_qinv                [i][cent]->Fill(diff.qInv, (A.R - B.R));
+        hist_deltaZ_qinv                [i][cent]->Fill(diff.qInv, (A.Z - B.Z));
 
-        hist_dphi_dtheta                [i][pType][cent]->Fill(diff.deltaPhi1, diff.deltaTheta1);
-        hist_beta_mom                   [i][pType][cent]->Fill(A.mom, A.beta);
-        hist_beta_mom                   [i][pType][cent]->Fill(B.mom, B.beta);
+        hist_dphi_dtheta                [i][cent]->Fill(diff.deltaPhi1, diff.deltaTheta1);
+        hist_beta_mom                   [i][cent]->Fill(A.mom, A.beta);
+        hist_beta_mom                   [i][cent]->Fill(B.mom, B.beta);
     }
 
     else if(sigOrBG == 1)
     for(int i = 0; i < FLAGS_NUMBER; i++) {
         if(!(flags & (1 << i)))
             continue;
-        hist_flagFill_BG[pType][cent]->Fill(diff.qInv, i);
+        hist_flagFill_BG[cent]->Fill(diff.qInv, i);
 
-        hist_histQinv_BG                   [i][pType][cent]->Fill(diff.qInv);
+        hist_histQinv_BG                   [i][cent]->Fill(diff.qInv);
         
-        hist_deltaPhi1_deltaTheta1_qinv_BG [i][pType][cent]->Fill(diff.qInv, diff.deltaPhi1, diff.deltaTheta1);
-        hist_deltaPhi2_deltaTheta2_qinv_BG [i][pType][cent]->Fill(diff.qInv, diff.deltaPhi2, diff.deltaTheta2);
-        hist_chi22_chi12_qinv_BG           [i][pType][cent]->Fill(diff.qInv, (A.chi2*B.chi2));
-        hist_deltaR_qinv_BG                [i][pType][cent]->Fill(diff.qInv, (A.R - B.R));
-        hist_deltaZ_qinv_BG                [i][pType][cent]->Fill(diff.qInv, (A.Z - B.Z));
+        hist_deltaPhi1_deltaTheta1_qinv_BG [i][cent]->Fill(diff.qInv, diff.deltaPhi1, diff.deltaTheta1);
+        hist_deltaPhi2_deltaTheta2_qinv_BG [i][cent]->Fill(diff.qInv, diff.deltaPhi2, diff.deltaTheta2);
+        hist_chi22_chi12_qinv_BG           [i][cent]->Fill(diff.qInv, (A.chi2*B.chi2));
+        hist_deltaR_qinv_BG                [i][cent]->Fill(diff.qInv, (A.R - B.R));
+        hist_deltaZ_qinv_BG                [i][cent]->Fill(diff.qInv, (A.Z - B.Z));
 
-        hist_dphi_dtheta_BG                [i][pType][cent]->Fill(diff.deltaPhi1, diff.deltaTheta1);
-        hist_beta_mom_BG                   [i][pType][cent]->Fill(A.mom, A.beta);
-        hist_beta_mom_BG                   [i][pType][cent]->Fill(B.mom, B.beta);
+        hist_dphi_dtheta_BG                [i][cent]->Fill(diff.deltaPhi1, diff.deltaTheta1);
+        hist_beta_mom_BG                   [i][cent]->Fill(A.mom, A.beta);
+        hist_beta_mom_BG                   [i][cent]->Fill(B.mom, B.beta);
     }
 }
 
 void ILH::Analysis::CreateHistograms() {
     const char* particleNames[3] = {"Protons", "Deuterons", "Protons-Deuterons"};
 
-    for(int part = 0; part < PARTICLE_TYPES_NUMBER; part++)
-        for(int cent = 0; cent < CENTRALITY_CLASSES_NUMBER; cent++) {
-            TString nameSig = TString::Format("%s_flagFill_%d", particleNames[part], cent);
-            this->hist_flagFill[part][cent] = new TH2D(nameSig, "", 1000, 0, 3000, FLAGS_NUMBER, -0.5, FLAGS_NUMBER - 0.5);
+    for(int cent = 0; cent < CENTRALITY_CLASSES_NUMBER; cent++) {
+        TString nameSig = TString::Format("%s_flagFill_%d", particleNames[TARGET_PARTICLE], cent);
+        this->hist_flagFill[cent] = new TH2D(nameSig, "", 1000, 0, 3000, FLAGS_NUMBER, -0.5, FLAGS_NUMBER - 0.5);
 
-            TString nameSigBG = TString::Format("%s_flagFill_%d_BG", particleNames[part], cent);
-            this->hist_flagFill_BG[part][cent] =  new TH2D(nameSigBG, "", 1000, 0, 3000, FLAGS_NUMBER, -0.5, FLAGS_NUMBER - 0.5);
+        TString nameSigBG = TString::Format("%s_flagFill_%d_BG", particleNames[TARGET_PARTICLE], cent);
+        this->hist_flagFill_BG[cent] =  new TH2D(nameSigBG, "", 1000, 0, 3000, FLAGS_NUMBER, -0.5, FLAGS_NUMBER - 0.5);
     }
 
     this->hist_qinv_wires = new TH2D("qinv_wires_sig", "qinv_wires",2000,0, 3000, 20, -0.5, 19.5);
     this->hist_qinv_wires_BG = new TH2D("qinv_wires_bg", "qinv_wires",2000,0, 3000, 20, -0.5, 19.5);
 
     this->hist_beta_mom_global = new TH2D("beta_mom_global", "beta(momentum)",1000,0, 3000, 1000, 0, 1.1);
+    this->hist_mom_dedx_mdc_global = new TH2D("dedx_mdc_global", "mdc dedx(momentum)",1000,0, 3000, 1000, 0, 200);
+    this->hist_mom_dedx_mdc_global_deuterons = new TH2D("dedx_mdc_deuterons", "mdc dedx(momentum) deuterons",1000,0, 3000, 1000, 0, 200);
 
     for(int flag = 0; flag < FLAGS_NUMBER; flag++)
-        for(int part = 0; part < PARTICLE_TYPES_NUMBER; part++)
             for(int cent = 0; cent < CENTRALITY_CLASSES_NUMBER; cent++) {
         
-        this->hist_deltaPhi1_deltaTheta1_qinv  [flag][part][cent] = new TH3D("dphi1_dtheta1_qinv", "Q_{inv} vs \\Delta \\phi_1 vs \\Delta_theta_1",100,0,3000, 50, -360, 360, 50,-100,100);
-        this->hist_deltaPhi2_deltaTheta2_qinv  [flag][part][cent] = new TH3D("dphi2_dtheta2_qinv", "Q_{inv} vs \\Delta \\phi_2 vs \\Delta_theta_2",100,0,3000,  50, -360, 360, 50,-100,100);
-        this->hist_dphi_dtheta                 [flag][part][cent] = new TH2D("dphi_dtheta", "DPhi vs DTheta",720,-360, 360, 720, -360, 360);
-        this->hist_chi22_chi12_qinv            [flag][part][cent] = new TH2D("chi2_times_chi2_qinv", "Q_{inv} vs\\chi_2^2 * \\chi_2^2",100,0,3000, 100, 0, 100);
-        this->hist_deltaR_qinv                 [flag][part][cent] = new TH2D("dR_qinv", "Q_{inv} vs\\Delta R",100,0,3000, 100, -150, 150);
-        this->hist_deltaZ_qinv                 [flag][part][cent] = new TH2D("dZ_qinv", "Q_{inv} vs \\Delta R",100,0,3000, 100, -150, 150);
-        this->hist_beta_mom     [flag][part][cent] = new TH2D("beta_mom", "beta(momentum)",1000,0, 3000, 1000, 0, 1.1);
+        this->hist_deltaPhi1_deltaTheta1_qinv  [flag][cent] = new TH3D("dphi1_dtheta1_qinv", "Q_{inv} vs \\Delta \\phi_1 vs \\Delta_theta_1",100,0,3000, 50, -360, 360, 50,-100,100);
+        this->hist_deltaPhi2_deltaTheta2_qinv  [flag][cent] = new TH3D("dphi2_dtheta2_qinv", "Q_{inv} vs \\Delta \\phi_2 vs \\Delta_theta_2",100,0,3000,  50, -360, 360, 50,-100,100);
+        this->hist_dphi_dtheta                 [flag][cent] = new TH2D("dphi_dtheta", "DPhi vs DTheta",720,-360, 360, 720, -360, 360);
+        this->hist_chi22_chi12_qinv            [flag][cent] = new TH2D("chi2_times_chi2_qinv", "Q_{inv} vs\\chi_2^2 * \\chi_2^2",100,0,3000, 100, 0, 100);
+        this->hist_deltaR_qinv                 [flag][cent] = new TH2D("dR_qinv", "Q_{inv} vs\\Delta R",100,0,3000, 100, -150, 150);
+        this->hist_deltaZ_qinv                 [flag][cent] = new TH2D("dZ_qinv", "Q_{inv} vs \\Delta R",100,0,3000, 100, -150, 150);
+        this->hist_beta_mom     [flag][cent] = new TH2D("beta_mom", "beta(momentum)",1000,0, 3000, 1000, 0, 1.1);
     
-        this->hist_histQinv     [flag][part][cent] = new TH1D("qinv_pair_signal", "Pair Qinv Signal", 1000, 0, 1000);
+        this->hist_histQinv     [flag][cent] = new TH1D("qinv_pair_signal", "Pair Qinv Signal", 1000, 0, 1000);
 
     
-        this->hist_deltaPhi1_deltaTheta1_qinv_BG  [flag][part][cent] = new TH3D("dphi1_dtheta1_qinv_BG", "Q_{inv} vs \\Delta \\phi_1 vs \\Delta_theta_1",100,0,3000, 50, -360, 360, 50,-100,100);
-        this->hist_deltaPhi2_deltaTheta2_qinv_BG  [flag][part][cent] = new TH3D("dphi2_dtheta2_qinv_BG", "Q_{inv} vs \\Delta \\phi_2 vs \\Delta_theta_2",100,0,3000,  50, -360, 360, 50,-100,100);
-        this->hist_dphi_dtheta_BG                 [flag][part][cent] = new TH2D("dphi_dtheta_BG", "DPhi vs DTheta",720,-360, 360, 720, -360, 360);
-        this->hist_chi22_chi12_qinv_BG            [flag][part][cent] = new TH2D("chi2_times_chi2_qinv_BG", "Q_{inv} vs\\chi_2^2 * \\chi_2^2",100,0,3000, 100, 0, 100);
-        this->hist_deltaR_qinv_BG                 [flag][part][cent] = new TH2D("dR_qinv_BG", "Q_{inv} vs\\Delta R",100,0,3000, 100, -150, 150);
-        this->hist_deltaZ_qinv_BG                 [flag][part][cent] = new TH2D("dZ_qinv_BG", "Q_{inv} vs \\Delta R",100,0,3000, 100, -150, 150);
-        this->hist_beta_mom_BG                    [flag][part][cent] = new TH2D("beta_mom_BG", "beta(momentum)",1000,0, 3000, 1000, 0, 1.1);
+        this->hist_deltaPhi1_deltaTheta1_qinv_BG  [flag][cent] = new TH3D("dphi1_dtheta1_qinv_BG", "Q_{inv} vs \\Delta \\phi_1 vs \\Delta_theta_1",100,0,3000, 50, -360, 360, 50,-100,100);
+        this->hist_deltaPhi2_deltaTheta2_qinv_BG  [flag][cent] = new TH3D("dphi2_dtheta2_qinv_BG", "Q_{inv} vs \\Delta \\phi_2 vs \\Delta_theta_2",100,0,3000,  50, -360, 360, 50,-100,100);
+        this->hist_dphi_dtheta_BG                 [flag][cent] = new TH2D("dphi_dtheta_BG", "DPhi vs DTheta",720,-360, 360, 720, -360, 360);
+        this->hist_chi22_chi12_qinv_BG            [flag][cent] = new TH2D("chi2_times_chi2_qinv_BG", "Q_{inv} vs\\chi_2^2 * \\chi_2^2",100,0,3000, 100, 0, 100);
+        this->hist_deltaR_qinv_BG                 [flag][cent] = new TH2D("dR_qinv_BG", "Q_{inv} vs\\Delta R",100,0,3000, 100, -150, 150);
+        this->hist_deltaZ_qinv_BG                 [flag][cent] = new TH2D("dZ_qinv_BG", "Q_{inv} vs \\Delta R",100,0,3000, 100, -150, 150);
+        this->hist_beta_mom_BG                    [flag][cent] = new TH2D("beta_mom_BG", "beta(momentum)",1000,0, 3000, 1000, 0, 1.1);
     
-        this->hist_histQinv_BG  [flag][part][cent] = new TH1D("qinv_pair_signal_BG", "Pair Qinv Signal", 1000, 0, 1000);
+        this->hist_histQinv_BG  [flag][cent] = new TH1D("qinv_pair_signal_BG", "Pair Qinv Signal", 1000, 0, 1000);
 
-        this->hist_wireDistance [flag][part][cent] = new TH1D("wire_distances_BG", "Wire Distances", 16, -1.5, 14.5);              
+        this->hist_wireDistance [flag][cent] = new TH1D("wire_distances_BG", "Wire Distances", 16, -1.5, 14.5);              
         
     }
 }
@@ -123,51 +123,51 @@ void ILH::Analysis::SaveHistograms(TString outFileName) {
     const char* particleNames[3] = {"Protons", "Deuterons", "Protons-Deuterons"};
 
     this->hist_beta_mom_global->Write();
+    hist_mom_dedx_mdc_global->Write();
+    hist_mom_dedx_mdc_global_deuterons->Write();
 
-    for(int part = 0; part < PARTICLE_TYPES_NUMBER; part++)
-        for(int cent = 0; cent < CENTRALITY_CLASSES_NUMBER; cent++) {
-            this->hist_flagFill[part][cent]->Write();
-            this->hist_flagFill_BG[part][cent]->Write();
+    for(int cent = 0; cent < CENTRALITY_CLASSES_NUMBER; cent++) {
+        this->hist_flagFill[cent]->Write();
+        this->hist_flagFill_BG[cent]->Write();
 
-            TString nameSig = TString::Format("%s_flagFill_divided_%d", particleNames[part], cent);
-            TH2D* aha = (TH2D*) this->hist_flagFill[part][cent]->Clone(nameSig);
-            aha->Divide(this->hist_flagFill_BG[part][cent]);
-            aha->Write();
-        }
+        TString nameSig = TString::Format("%s_flagFill_divided_%d", particleNames[TARGET_PARTICLE], cent);
+        TH2D* aha = (TH2D*) this->hist_flagFill[cent]->Clone(nameSig);
+        aha->Divide(this->hist_flagFill_BG[cent]);
+        aha->Write();
+    }
 
     this->hist_qinv_wires->Write();
     this->hist_qinv_wires_BG->Write();
 
     for(int flag = 0; flag < FLAGS_NUMBER; flag++)
-        for(int part = 0; part < PARTICLE_TYPES_NUMBER; part++)
-            for(int cent = 0; cent < CENTRALITY_CLASSES_NUMBER; cent++) {
+        for(int cent = 0; cent < CENTRALITY_CLASSES_NUMBER; cent++) {
 
-        TString nameSig = TString::Format("%d_%s_cent_%d", flag, particleNames[part], cent);
+        TString nameSig = TString::Format("%d_%s_cent_%d", flag, particleNames[TARGET_PARTICLE], cent);
         TDirectory* dirCent = outFile->mkdir(nameSig);
         dirCent->cd();
 
-        this->hist_deltaPhi1_deltaTheta1_qinv  [flag][part][cent]->Write();
-        this->hist_deltaPhi2_deltaTheta2_qinv  [flag][part][cent]->Write();
-        this->hist_dphi_dtheta                 [flag][part][cent]->Write();
-        this->hist_chi22_chi12_qinv            [flag][part][cent]->Write();
-        this->hist_deltaR_qinv                 [flag][part][cent]->Write();
-        this->hist_deltaZ_qinv                 [flag][part][cent]->Write();
-        this->hist_beta_mom     [flag][part][cent]->Write();
+        this->hist_deltaPhi1_deltaTheta1_qinv  [flag][cent]->Write();
+        this->hist_deltaPhi2_deltaTheta2_qinv  [flag][cent]->Write();
+        this->hist_dphi_dtheta                 [flag][cent]->Write();
+        this->hist_chi22_chi12_qinv            [flag][cent]->Write();
+        this->hist_deltaR_qinv                 [flag][cent]->Write();
+        this->hist_deltaZ_qinv                 [flag][cent]->Write();
+        this->hist_beta_mom     [flag][cent]->Write();
     
-        this->hist_histQinv     [flag][part][cent]->Write();
+        this->hist_histQinv     [flag][cent]->Write();
 
     
-        this->hist_deltaPhi1_deltaTheta1_qinv_BG  [flag][part][cent]->Write();
-        this->hist_deltaPhi2_deltaTheta2_qinv_BG  [flag][part][cent]->Write();
-        this->hist_dphi_dtheta_BG                 [flag][part][cent]->Write();
-        this->hist_chi22_chi12_qinv_BG            [flag][part][cent]->Write();
-        this->hist_deltaR_qinv_BG                 [flag][part][cent]->Write();
-        this->hist_deltaZ_qinv_BG                 [flag][part][cent]->Write();
-        this->hist_beta_mom_BG                    [flag][part][cent]->Write();
+        this->hist_deltaPhi1_deltaTheta1_qinv_BG  [flag][cent]->Write();
+        this->hist_deltaPhi2_deltaTheta2_qinv_BG  [flag][cent]->Write();
+        this->hist_dphi_dtheta_BG                 [flag][cent]->Write();
+        this->hist_chi22_chi12_qinv_BG            [flag][cent]->Write();
+        this->hist_deltaR_qinv_BG                 [flag][cent]->Write();
+        this->hist_deltaZ_qinv_BG                 [flag][cent]->Write();
+        this->hist_beta_mom_BG                    [flag][cent]->Write();
     
-        this->hist_histQinv_BG  [flag][part][cent]->Write();
+        this->hist_histQinv_BG  [flag][cent]->Write();
 
-        this->hist_wireDistance [flag][part][cent]->Write();
+        //this->hist_wireDistance [flag][cent]->Write();
 
     }
 
@@ -183,11 +183,11 @@ void ILH::Analysis::FillSignal(Event &ev, int pType, int cent) {
 //make it more readable sometime later
 void ILH::Analysis::Mixing(int pType, int cent, int plate) {
 
-    for(int i = 0; i < event_buffer[pType][cent][plate].size(); i++) 
-        for(int a = 0; a < event_buffer[pType][cent][plate][i].particles.size(); a++) 
-            for(int j = i+1; j < event_buffer[pType][cent][plate].size(); j++) 
-                for(int b = 0; b < event_buffer[pType][cent][plate][j].particles.size(); b++) 
-                    this->m_InsertIntoHist(event_buffer[pType][cent][plate][i].particles[a], 
-                        event_buffer[pType][cent][plate][j].particles[b], pType, cent, BG);
+    for(int i = 0; i < event_buffer[cent][plate].size(); i++) 
+        for(int a = 0; a < event_buffer[cent][plate][i].particles.size(); a++) 
+            for(int j = i+1; j < event_buffer[cent][plate].size(); j++) 
+                for(int b = 0; b < event_buffer[cent][plate][j].particles.size(); b++) 
+                    this->m_InsertIntoHist(event_buffer[cent][plate][i].particles[a], 
+                        event_buffer[cent][plate][j].particles[b], pType, cent, BG);
       
 }

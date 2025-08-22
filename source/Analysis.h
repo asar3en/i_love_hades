@@ -10,6 +10,8 @@
 #define SIG 0
 #define BG 1
 
+#define TARGET_PARTICLE 1
+
 namespace ILH {
 
     struct Event {
@@ -24,36 +26,36 @@ namespace ILH {
     class Analysis{
 
         //analysis histograms
-        TH2D* hist_flagFill[PARTICLE_TYPES_NUMBER][CENTRALITY_CLASSES_NUMBER];
-        TH2D* hist_flagFill_BG[PARTICLE_TYPES_NUMBER][CENTRALITY_CLASSES_NUMBER];
+        TH2D* hist_flagFill[CENTRALITY_CLASSES_NUMBER];
+        TH2D* hist_flagFill_BG[CENTRALITY_CLASSES_NUMBER];
 
-        TH3D* hist_deltaPhi1_deltaTheta1_qinv       [FLAGS_NUMBER][PARTICLE_TYPES_NUMBER][CENTRALITY_CLASSES_NUMBER];
-        TH3D* hist_deltaPhi2_deltaTheta2_qinv       [FLAGS_NUMBER][PARTICLE_TYPES_NUMBER][CENTRALITY_CLASSES_NUMBER];
-        TH2D* hist_dphi_dtheta                      [FLAGS_NUMBER][PARTICLE_TYPES_NUMBER][CENTRALITY_CLASSES_NUMBER];
-        TH2D* hist_chi22_chi12_qinv                 [FLAGS_NUMBER][PARTICLE_TYPES_NUMBER][CENTRALITY_CLASSES_NUMBER];
-        TH2D* hist_deltaR_qinv                      [FLAGS_NUMBER][PARTICLE_TYPES_NUMBER][CENTRALITY_CLASSES_NUMBER];
-        TH2D* hist_deltaZ_qinv                      [FLAGS_NUMBER][PARTICLE_TYPES_NUMBER][CENTRALITY_CLASSES_NUMBER];
-        TH2D* hist_beta_mom                         [FLAGS_NUMBER][PARTICLE_TYPES_NUMBER][CENTRALITY_CLASSES_NUMBER];
+        TH3D* hist_deltaPhi1_deltaTheta1_qinv       [FLAGS_NUMBER][CENTRALITY_CLASSES_NUMBER];
+        TH3D* hist_deltaPhi2_deltaTheta2_qinv       [FLAGS_NUMBER][CENTRALITY_CLASSES_NUMBER];
+        TH2D* hist_dphi_dtheta                      [FLAGS_NUMBER][CENTRALITY_CLASSES_NUMBER];
+        TH2D* hist_chi22_chi12_qinv                 [FLAGS_NUMBER][CENTRALITY_CLASSES_NUMBER];
+        TH2D* hist_deltaR_qinv                      [FLAGS_NUMBER][CENTRALITY_CLASSES_NUMBER];
+        TH2D* hist_deltaZ_qinv                      [FLAGS_NUMBER][CENTRALITY_CLASSES_NUMBER];
+        TH2D* hist_beta_mom                         [FLAGS_NUMBER][CENTRALITY_CLASSES_NUMBER];
 
-        TH1D* hist_histQinv                         [FLAGS_NUMBER][PARTICLE_TYPES_NUMBER][CENTRALITY_CLASSES_NUMBER];
-        TH1D* hist_correlationFunction              [FLAGS_NUMBER][PARTICLE_TYPES_NUMBER][CENTRALITY_CLASSES_NUMBER];
+        TH1D* hist_histQinv                         [FLAGS_NUMBER][CENTRALITY_CLASSES_NUMBER];
+        TH1D* hist_correlationFunction              [FLAGS_NUMBER][CENTRALITY_CLASSES_NUMBER];
 
-        TH3D* hist_deltaPhi1_deltaTheta1_qinv_BG    [FLAGS_NUMBER][PARTICLE_TYPES_NUMBER][CENTRALITY_CLASSES_NUMBER];
-        TH3D* hist_deltaPhi2_deltaTheta2_qinv_BG    [FLAGS_NUMBER][PARTICLE_TYPES_NUMBER][CENTRALITY_CLASSES_NUMBER];
-        TH2D* hist_dphi_dtheta_BG                   [FLAGS_NUMBER][PARTICLE_TYPES_NUMBER][CENTRALITY_CLASSES_NUMBER];
-        TH2D* hist_chi22_chi12_qinv_BG              [FLAGS_NUMBER][PARTICLE_TYPES_NUMBER][CENTRALITY_CLASSES_NUMBER];
-        TH2D* hist_deltaR_qinv_BG                   [FLAGS_NUMBER][PARTICLE_TYPES_NUMBER][CENTRALITY_CLASSES_NUMBER];
-        TH2D* hist_deltaZ_qinv_BG                   [FLAGS_NUMBER][PARTICLE_TYPES_NUMBER][CENTRALITY_CLASSES_NUMBER];
-        TH2D* hist_beta_mom_BG                      [FLAGS_NUMBER][PARTICLE_TYPES_NUMBER][CENTRALITY_CLASSES_NUMBER];
+        TH3D* hist_deltaPhi1_deltaTheta1_qinv_BG    [FLAGS_NUMBER][CENTRALITY_CLASSES_NUMBER];
+        TH3D* hist_deltaPhi2_deltaTheta2_qinv_BG    [FLAGS_NUMBER][CENTRALITY_CLASSES_NUMBER];
+        TH2D* hist_dphi_dtheta_BG                   [FLAGS_NUMBER][CENTRALITY_CLASSES_NUMBER];
+        TH2D* hist_chi22_chi12_qinv_BG              [FLAGS_NUMBER][CENTRALITY_CLASSES_NUMBER];
+        TH2D* hist_deltaR_qinv_BG                   [FLAGS_NUMBER][CENTRALITY_CLASSES_NUMBER];
+        TH2D* hist_deltaZ_qinv_BG                   [FLAGS_NUMBER][CENTRALITY_CLASSES_NUMBER];
+        TH2D* hist_beta_mom_BG                      [FLAGS_NUMBER][CENTRALITY_CLASSES_NUMBER];
 
-        TH1D* hist_histQinv_BG                      [FLAGS_NUMBER][PARTICLE_TYPES_NUMBER][CENTRALITY_CLASSES_NUMBER];
-        TH1D* hist_correlationFunction_BG           [FLAGS_NUMBER][PARTICLE_TYPES_NUMBER][CENTRALITY_CLASSES_NUMBER];
+        TH1D* hist_histQinv_BG                      [FLAGS_NUMBER][CENTRALITY_CLASSES_NUMBER];
+        TH1D* hist_correlationFunction_BG           [FLAGS_NUMBER][CENTRALITY_CLASSES_NUMBER];
 
         //mdc wire stuff
         TH2D* hist_qinv_wires;
         TH2D* hist_qinv_wires_BG;
-        TH1D* hist_wireDistance                  [FLAGS_NUMBER][PARTICLE_TYPES_NUMBER][CENTRALITY_CLASSES_NUMBER];
-        TH1D* hist_wireDistance_BG               [FLAGS_NUMBER][PARTICLE_TYPES_NUMBER][CENTRALITY_CLASSES_NUMBER];
+        TH1D* hist_wireDistance                  [FLAGS_NUMBER][CENTRALITY_CLASSES_NUMBER];
+        TH1D* hist_wireDistance_BG               [FLAGS_NUMBER][CENTRALITY_CLASSES_NUMBER];
 
         TRandom* m_RNG;
 
@@ -61,14 +63,20 @@ namespace ILH {
 
     public:
         TH2D* hist_beta_mom_global;
+        TH2D* hist_mom_dedx_mdc_global;
+        TH2D* hist_mom_dedx_mdc_global_deuterons;
 
-        std::vector<ILH::Event> event_buffer[PARTICLE_TYPES_NUMBER][CENTRALITY_CLASSES_NUMBER][PLATES_NUMBER];
+        std::vector<ILH::Event> event_buffer[CENTRALITY_CLASSES_NUMBER][PLATES_NUMBER];
 
         //cuts on beta momentum
-        TCutG * m_cutPBetaProtonToF;
-        TCutG * m_cutPBetaProtonRPC;
-        TCutG * m_cutPBetaDeuteronToF;
-        TCutG * m_cutPBetaDeuteronRPC;
+        TCutG * m_cutPBetaProtonToFbetaMom;
+        TCutG * m_cutPBetaProtonRPCbetaMom;
+        TCutG * m_cutPBetaDeuteronToFbetaMom;
+        TCutG * m_cutPBetaDeuteronRPCbetaMom;
+        TCutG * m_cutPBetaDeuteronToFdEdx;
+        TCutG * m_cutPBetaDeuteronRPCdEdx;
+
+
 
         void CreateHistograms();
         void SaveHistograms(TString outFileName);
