@@ -3,6 +3,7 @@
 #include "Particle.h"
 
 #define PARTICLE_TYPES_NUMBER 1
+
 #define CENTRALITY_CLASSES_NUMBER 3 //1 - 0-40 centralities into same array, anything more than 1 is described in constructor
 #define PLATES_NUMBER 15 //always stays 15
 #define FLAGS_NUMBER 7 //number of individual flags that will be analyzed
@@ -10,7 +11,7 @@
 #define SIG 0
 #define BG 1
 
-#define TARGET_PARTICLE 1
+#define TARGET_PARTICLE 0
 
 namespace ILH {
 
@@ -59,7 +60,10 @@ namespace ILH {
 
         TRandom* m_RNG;
 
-        void m_InsertIntoHist(ILH::Particle a, ILH::Particle b, int pType, int cent, int sigOrBG);
+        void m_InsertIntoHist(ILH::Particle a, ILH::Particle b, int cent, int sigOrBG);
+
+        //returns true for particle pair that muches current PARTICLE_TYPES_NUMBER mixing
+        bool m_MixingParticleCheck(ILH::Particle& a, ILH::Particle& b); 
 
     public:
         TH2D* hist_beta_mom_global;
@@ -81,9 +85,10 @@ namespace ILH {
         void CreateHistograms();
         void SaveHistograms(TString outFileName);
 
-        void FillSignal(Event& ev, int pType, int cent);
+        void FillSignal(Event& ev, int cent);
 
-        void Mixing(int pType, int cent, int plate);
+        void Mixing(int cent, int plate);
+
 
         Analysis() {
             m_RNG = new TRandom();

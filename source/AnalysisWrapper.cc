@@ -1,6 +1,8 @@
 #include "hydraRootIncludes.h"
 #include "Analysis.h"
 
+#define MIX_SIZE 15
+
 Int_t getTargetPlateNumber(Double_t eventZvertex) //for Mar19 data
 { 
 	if(eventZvertex >= -63 && eventZvertex < -60) return 1;
@@ -244,10 +246,10 @@ private:
 
             //----------------------------- SET UP EVENTS TO GET INTO THE BUFFERS ----------------------
 
-            ILH::Event event_struct_protons;
-            event_struct_protons.eventID = eventNumber;
-            event_struct_protons.centrality = centrality;
-            event_struct_protons.plate = plate;
+            ILH::Event event_struct;
+            event_struct.eventID = eventNumber;
+            event_struct.centrality = centrality;
+            event_struct.plate = plate;
 
             eventNumber++;
 
@@ -275,31 +277,29 @@ private:
 
                 analysis->hist_mom_dedx_mdc_global->Fill(mom, m_particleCand->getMdcdEdx());  
 
-                bool passConditionTof = false;
-                bool passConditionRPC = false;
+                bool passConditionTof_proton = false;
+                bool passConditionRPC_proton = false;
 
-                //if wanted particle = 1, checks for deuteron cuts
-                if(TARGET_PARTICLE == 0){
-                    passConditionRPC = 
-                    (system == 0) && analysis->m_cutPBetaProtonRPCbetaMom->IsInside(mom, beta);
+                bool passConditionTof_deuteron = false;
+                bool passConditionRPC_deuteron = false;
+                
+                passConditionRPC_proton = 
+                (system == 0) && analysis->m_cutPBetaProtonRPCbetaMom->IsInside(mom, beta);
 
-                    passConditionTof = 
-                    (system == 1) && analysis->m_cutPBetaProtonToFbetaMom->IsInside(mom, beta);
-                }
-
-                if(TARGET_PARTICLE == 1){
-                    passConditionRPC = 
+                passConditionTof_proton = 
+                (system == 1) && analysis->m_cutPBetaProtonToFbetaMom->IsInside(mom, beta);
+                
+                passConditionRPC_deuteron = 
                     (system == 0) && analysis->m_cutPBetaDeuteronRPCbetaMom->IsInside(mom, beta) 
                     && analysis->m_cutPBetaDeuteronRPCdEdx->IsInside(mom, m_particleCand->getMdcdEdx());
 
-                    passConditionTof = 
+                passConditionTof_deuteron = 
                     (system == 1) && analysis->m_cutPBetaDeuteronToFbetaMom->IsInside(mom, beta) 
                     && analysis->m_cutPBetaDeuteronToFdEdx->IsInside(mom, m_particleCand->getMdcdEdx());
-                }
-
 
                 // analiza
-                if(passConditionRPC || passConditionTof) {  
+                if(passConditionRPC_proton || passConditionTof_proton || 
+                passConditionRPC_deuteron || passConditionTof_deuteron) {  
                     analysis->hist_mom_dedx_mdc_global_deuterons->Fill(mom, m_particleCand->getMdcdEdx());
                     analysis->hist_beta_mom_global->Fill(mom, beta); 
 
@@ -325,30 +325,35 @@ private:
                     particleStruct.rapidity       = m_particleCand->Rapidity();;
                     //particleStruct.wires = wires;
 
-                    event_struct_protons.particles.push_back(particleStruct);
+                    if(passConditionRPC_proton || passConditionTof_proton)
+                        particleStruct.pType = ILH::ParticleType::PROTON;
+                    else if(passConditionRPC_deuteron || passConditionTof_deuteron)
+                        particleStruct.pType = ILH::ParticleType::DEUTERON;
+
+                    event_struct.particles.push_back(particleStruct);
                 }
                 
             }
 
             //for now it fills only 1 centrality and only protons
             if(centrality > 0 && centrality <= 2 ) {
-                analysis->FillSignal(event_struct_protons, 0, 0);
-                analysis->event_buffer[0][event_struct_protons.plate -1].push_back(event_struct_protons);
+                analysis->FillSignal(event_struct, 0);
+                analysis->event_buffer[0][event_struct.plate -1].push_back(event_struct);
             }
             if(centrality > 2 && centrality <= 4 ) {
-                analysis->FillSignal(event_struct_protons, 0, 1);
-                analysis->event_buffer[1][event_struct_protons.plate -1].push_back(event_struct_protons);
+                analysis->FillSignal(event_struct, 1);
+                analysis->event_buffer[1][event_struct.plate -1].push_back(event_struct);
             }
             if(centrality > 4 && centrality <= 8 ) {
-                analysis->FillSignal(event_struct_protons, 0, 2);
-                analysis->event_buffer[2][event_struct_protons.plate -1].push_back(event_struct_protons);
+                analysis->FillSignal(event_struct, 2);
+                analysis->event_buffer[2][event_struct.plate -1].push_back(event_struct);
             }
             
             //mix and clear buffers if they exceed 15 events -- FOR PROTONS
             for(int centrality = 0; centrality < CENTRALITY_CLASSES_NUMBER; centrality++) 
                 for(int plate = 0; plate < 15; plate++) 
-                    if(analysis->event_buffer[centrality][plate].size() > 30) {
-                        analysis->Mixing(0, centrality, plate);
+                    if(analysis->event_buffer[centrality][plate].size() > MIX_SIZE) {
+                        analysis->Mixing(centrality, plate);
                         analysis->event_buffer[centrality][plate].clear();
                     }
         }

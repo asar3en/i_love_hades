@@ -1,6 +1,6 @@
 #include "Analysis.h"
 
-void ILH::Analysis::m_InsertIntoHist(ILH::Particle a, ILH::Particle b, int pType, int cent, int sigOrBG) {
+void ILH::Analysis::m_InsertIntoHist(ILH::Particle a, ILH::Particle b, int cent, int sigOrBG) {
     ILH::Particle A,B;
 
     if(a.tofType != b.tofType)
@@ -174,20 +174,37 @@ void ILH::Analysis::SaveHistograms(TString outFileName) {
     outFile->Close();
 }
 
-void ILH::Analysis::FillSignal(Event &ev, int pType, int cent) {
+void ILH::Analysis::FillSignal(Event &ev, int cent) {
     for(int i = 0; i < ev.particles.size(); i++) 
         for(int j = i+1; j < ev.particles.size(); j++)
-            this->m_InsertIntoHist(ev.particles[i], ev.particles[j], pType, cent, SIG);
+            if(m_MixingParticleCheck(ev.particles[i], ev.particles[j]))
+                this->m_InsertIntoHist(ev.particles[i], ev.particles[j], cent, SIG);
 }
 
 //make it more readable sometime later
-void ILH::Analysis::Mixing(int pType, int cent, int plate) {
-
+void ILH::Analysis::Mixing(int cent, int plate) {
     for(int i = 0; i < event_buffer[cent][plate].size(); i++) 
         for(int a = 0; a < event_buffer[cent][plate][i].particles.size(); a++) 
             for(int j = i+1; j < event_buffer[cent][plate].size(); j++) 
                 for(int b = 0; b < event_buffer[cent][plate][j].particles.size(); b++) 
+                    if(m_MixingParticleCheck(event_buffer[cent][plate][i].particles[a],
+                        event_buffer[cent][plate][j].particles[b]))
                     this->m_InsertIntoHist(event_buffer[cent][plate][i].particles[a], 
-                        event_buffer[cent][plate][j].particles[b], pType, cent, BG);
-      
+                        event_buffer[cent][plate][j].particles[b], cent, BG);
+}
+
+bool ILH::Analysis::m_MixingParticleCheck(ILH::Particle &a, ILH::Particle &b) {
+    bool mixingCondition;
+    if(PARTICLE_TYPES_NUMBER == 0)
+        mixingCondition = (a.pType == ILH::ParticleType::PROTON) &&
+            (b.pType == ILH::ParticleType::PROTON);
+
+    else if(PARTICLE_TYPES_NUMBER == 1)
+        mixingCondition = (a.pType == ILH::ParticleType::DEUTERON) &&
+            (b.pType == ILH::ParticleType::DEUTERON);
+
+    else if(PARTICLE_TYPES_NUMBER == 2) 
+        mixingCondition = !(a.pType == b.pType);
+
+    return mixingCondition;
 }

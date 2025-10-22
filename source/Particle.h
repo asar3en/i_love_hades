@@ -6,6 +6,7 @@
 namespace ILH {
     //in hades depending on the exit angle we either hit TOF at large angles or RPC at smaller ones
     enum ToFDetectorType {RPC = 0, TOF = 1}; 
+    enum ParticleType {PROTON = 0, DEUTERON = 1};
 
     struct ParticleDiff {
         Double_t deltaPhi1, deltaPhi2;
@@ -30,6 +31,8 @@ namespace ILH {
         ToFDetectorType tofType;
 
         TLorentzVector momentumVector;
+
+        ILH::ParticleType pType;
 
         Double_t rapidity;
         Double_t chi2;
