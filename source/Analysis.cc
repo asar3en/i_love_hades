@@ -18,19 +18,36 @@ void ILH::Analysis::m_InsertIntoHist(ILH::Particle a, ILH::Particle b, int cent,
     ParticleDiff diff = ILH::Particle::GetParticleDifference(A,B);
     //diff.wires = ILH::Particle::GetWireDistances(A,B);
 
-    int flags = 0b0;
+    Long64_t flags = 0b0;
 
     bool lowRapidity =  (abs(A.rapidity) < 0.7) && (abs(B.rapidity) < 0.7);
-    bool angleCut = !((TMath::Abs(A.theta1*TMath::DegToRad() - B.theta1*TMath::DegToRad()) <0.04) && (TMath::Abs(A.phi1*TMath::DegToRad()-B.phi1*TMath::DegToRad()) <0.25));
 
     //HERE PUT ALL THE DIFFERENT FLAGS THAT YOU WANT TO LOOK AT
+
+    std::function<bool(double, double)> openingAngleCond = [A,B](double phi, double theta) {
+        if(((TMath::Abs(A.theta1 - B.theta1) < theta) && (TMath::Abs(A.phi1-B.phi1) < phi)))
+            return false;
+        else return true;
+    };
+
+
     if(true)   flags |= (1 << 0); //default all goes flag
-    if(angleCut) flags |= (1 << 1); //degree cuts with maria's values
-    if(!((TMath::Abs(A.theta1 - B.theta1) < 1) && (TMath::Abs(A.phi1-B.phi1) < 1))) flags |= (1 << 2); 
-    if(!((TMath::Abs(A.theta1 - B.theta1) < 2) && (TMath::Abs(A.phi1-B.phi1) < 2))) flags |= (1 << 3); 
-    if(!((TMath::Abs(A.theta1 - B.theta1) < 3) && (TMath::Abs(A.phi1-B.phi1) < 3))) flags |= (1 << 4); 
-    if(!((TMath::Abs(A.theta1 - B.theta1) < 4) && (TMath::Abs(A.phi1-B.phi1) < 4))) flags |= (1 << 5); 
-    if(!((TMath::Abs(A.theta1 - B.theta1) < 5) && (TMath::Abs(A.phi1-B.phi1) < 5))) flags |= (1 << 6); 
+
+    //start at phi = 1,2 theta = 1-12
+    if(openingAngleCond(16,1)) {flags |= (1 << 1); }
+    if(openingAngleCond(16,2)) {flags |= (1 << 2); }
+    if(openingAngleCond(16,3)) {flags |= (1 << 3); }
+    if(openingAngleCond(16,4)) {flags |= (1 << 4); }
+    if(openingAngleCond(16,5)) {flags |= (1 << 5); }
+    if(openingAngleCond(16,6)) {flags |= (1 << 6); }
+    if(openingAngleCond(16,7)) {flags |= (1 << 7); }
+    if(openingAngleCond(16,8)) {flags |= (1 << 8); }
+    if(openingAngleCond(16,9)) {flags |= (1 << 9); }
+    if(openingAngleCond(16,10)) {flags |= (1 << 10); }
+    if(openingAngleCond(16,11)) {flags |= (1 << 11); }
+    if(openingAngleCond(16,12)) {flags |= (1 << 12); }
+
+
 
     if(sigOrBG == 0)
     for(int i = 0; i < FLAGS_NUMBER; i++) {

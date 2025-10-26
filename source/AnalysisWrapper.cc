@@ -45,7 +45,7 @@ private:
     HCategory* m_particleInfoCat;
 
     //hydra classes with information about colisions
-    HParticleCand* m_particleCand; // current reconstructed track info
+    HParticleCandSim* m_particleCand; // current reconstructed track info
     HEventHeader* m_eventHeader;    // meta information about event
     HParticleEvtInfo* m_particleInfo; // more information about the event
 

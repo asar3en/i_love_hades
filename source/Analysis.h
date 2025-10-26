@@ -2,11 +2,11 @@
 #define _ANALYSIS_
 #include "Particle.h"
 
-#define PARTICLE_TYPES_NUMBER 1
+#define PARTICLE_TYPES_NUMBER 1 // 0 - p-p, 1 - d-d, 2 - p-d
 
 #define CENTRALITY_CLASSES_NUMBER 3 //1 - 0-40 centralities into same array, anything more than 1 is described in constructor
 #define PLATES_NUMBER 15 //always stays 15
-#define FLAGS_NUMBER 7 //number of individual flags that will be analyzed
+#define FLAGS_NUMBER 13 //number of individual flags that will be analyzed
 
 #define SIG 0
 #define BG 1
