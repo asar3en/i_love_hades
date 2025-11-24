@@ -2,16 +2,16 @@
 #define _ANALYSIS_
 #include "Particle.h"
 
-#define PARTICLE_TYPES_NUMBER 1 // 0 - p-p, 1 - d-d, 2 - p-d
 
+//SETTINGS CHECK BEFORE EVERY RUN
+#define PARTICLE_PAIR_TYPE_TO_CONSIDER 0 // 0 - p-p, 1 - d-d, 2 - p-d
+
+// ----------------------------------------
 #define CENTRALITY_CLASSES_NUMBER 3 //1 - 0-40 centralities into same array, anything more than 1 is described in constructor
-#define PLATES_NUMBER 15 //always stays 15
-#define FLAGS_NUMBER 13 //number of individual flags that will be analyzed
-
 #define SIG 0
 #define BG 1
-
-#define TARGET_PARTICLE 0
+#define TARGET_PARTICLE 0 //DO NOT TOUCH THAT
+#define PLATES_NUMBER 15 //always stays 15
 
 namespace ILH {
 
@@ -30,26 +30,28 @@ namespace ILH {
         TH2D* hist_flagFill[CENTRALITY_CLASSES_NUMBER];
         TH2D* hist_flagFill_BG[CENTRALITY_CLASSES_NUMBER];
 
-        TH3D* hist_deltaPhi1_deltaTheta1_qinv       [FLAGS_NUMBER][CENTRALITY_CLASSES_NUMBER];
-        TH3D* hist_deltaPhi2_deltaTheta2_qinv       [FLAGS_NUMBER][CENTRALITY_CLASSES_NUMBER];
+        TH3D* hist_deltaPhi1_deltaTheta1_kstar       [FLAGS_NUMBER][CENTRALITY_CLASSES_NUMBER];
+        TH3D* hist_deltaPhi2_deltaTheta2_kstar       [FLAGS_NUMBER][CENTRALITY_CLASSES_NUMBER];
         TH2D* hist_dphi_dtheta                      [FLAGS_NUMBER][CENTRALITY_CLASSES_NUMBER];
-        TH2D* hist_chi22_chi12_qinv                 [FLAGS_NUMBER][CENTRALITY_CLASSES_NUMBER];
-        TH2D* hist_deltaR_qinv                      [FLAGS_NUMBER][CENTRALITY_CLASSES_NUMBER];
-        TH2D* hist_deltaZ_qinv                      [FLAGS_NUMBER][CENTRALITY_CLASSES_NUMBER];
+        TH2D* hist_chi22_chi12_kstar                 [FLAGS_NUMBER][CENTRALITY_CLASSES_NUMBER];
+        TH2D* hist_deltaR_kstar                      [FLAGS_NUMBER][CENTRALITY_CLASSES_NUMBER];
+        TH2D* hist_deltaZ_kstar                      [FLAGS_NUMBER][CENTRALITY_CLASSES_NUMBER];
         TH2D* hist_beta_mom                         [FLAGS_NUMBER][CENTRALITY_CLASSES_NUMBER];
 
-        TH1D* hist_histQinv                         [FLAGS_NUMBER][CENTRALITY_CLASSES_NUMBER];
+        TH1D* hist_Signal                         [FLAGS_NUMBER][CENTRALITY_CLASSES_NUMBER];
         TH1D* hist_correlationFunction              [FLAGS_NUMBER][CENTRALITY_CLASSES_NUMBER];
 
-        TH3D* hist_deltaPhi1_deltaTheta1_qinv_BG    [FLAGS_NUMBER][CENTRALITY_CLASSES_NUMBER];
-        TH3D* hist_deltaPhi2_deltaTheta2_qinv_BG    [FLAGS_NUMBER][CENTRALITY_CLASSES_NUMBER];
+        TH2D* hist_kt_kstar                         [FLAGS_NUMBER][CENTRALITY_CLASSES_NUMBER];
+
+        TH3D* hist_deltaPhi1_deltaTheta1_kstar_BG    [FLAGS_NUMBER][CENTRALITY_CLASSES_NUMBER];
+        TH3D* hist_deltaPhi2_deltaTheta2_kstar_BG    [FLAGS_NUMBER][CENTRALITY_CLASSES_NUMBER];
         TH2D* hist_dphi_dtheta_BG                   [FLAGS_NUMBER][CENTRALITY_CLASSES_NUMBER];
-        TH2D* hist_chi22_chi12_qinv_BG              [FLAGS_NUMBER][CENTRALITY_CLASSES_NUMBER];
-        TH2D* hist_deltaR_qinv_BG                   [FLAGS_NUMBER][CENTRALITY_CLASSES_NUMBER];
-        TH2D* hist_deltaZ_qinv_BG                   [FLAGS_NUMBER][CENTRALITY_CLASSES_NUMBER];
+        TH2D* hist_chi22_chi12_kstar_BG              [FLAGS_NUMBER][CENTRALITY_CLASSES_NUMBER];
+        TH2D* hist_deltaR_kstar_BG                   [FLAGS_NUMBER][CENTRALITY_CLASSES_NUMBER];
+        TH2D* hist_deltaZ_kstar_BG                   [FLAGS_NUMBER][CENTRALITY_CLASSES_NUMBER];
         TH2D* hist_beta_mom_BG                      [FLAGS_NUMBER][CENTRALITY_CLASSES_NUMBER];
 
-        TH1D* hist_histQinv_BG                      [FLAGS_NUMBER][CENTRALITY_CLASSES_NUMBER];
+        TH1D* hist_Background                      [FLAGS_NUMBER][CENTRALITY_CLASSES_NUMBER];
         TH1D* hist_correlationFunction_BG           [FLAGS_NUMBER][CENTRALITY_CLASSES_NUMBER];
 
         //mdc wire stuff
@@ -58,17 +60,20 @@ namespace ILH {
         TH1D* hist_wireDistance                  [FLAGS_NUMBER][CENTRALITY_CLASSES_NUMBER];
         TH1D* hist_wireDistance_BG               [FLAGS_NUMBER][CENTRALITY_CLASSES_NUMBER];
 
+        TH1D* hist_pair_count_total;
+        TH1D* hist_pairs_count_confirmed;
+
+
         TRandom* m_RNG;
 
         void m_InsertIntoHist(ILH::Particle a, ILH::Particle b, int cent, int sigOrBG);
 
-        //returns true for particle pair that muches current PARTICLE_TYPES_NUMBER mixing
+        //returns true for particle pair that muches current PARTICLE_PAIR_TYPE_TO_CONSIDER mixing
         bool m_MixingParticleCheck(ILH::Particle& a, ILH::Particle& b); 
 
     public:
         TH2D* hist_beta_mom_global;
         TH2D* hist_mom_dedx_mdc_global;
-        TH2D* hist_mom_dedx_mdc_global_deuterons;
 
         std::vector<ILH::Event> event_buffer[CENTRALITY_CLASSES_NUMBER][PLATES_NUMBER];
 

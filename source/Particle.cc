@@ -1,6 +1,32 @@
 #include "Particle.h"
 
-ILH::ParticleDiff ILH::Particle::GetParticleDifference(const Particle& a,const Particle& b)
+ILH::Particle::Particle(HParticle *part, ParticleType type)
+{
+    this->mom            = part->getMomentum();
+    this->beta           = part->getBeta();
+    this->phi1           = part->getPhi();
+    this->phi2           = part->getPhi2();
+    this->theta1         = part->getTheta();
+    this->theta2         = part->getTheta2();
+    this->R              = part->getR();
+    this->Z              = part->getZ();
+    this->tofType        = (part->getSystemUsed() == 0) ? ILH::ToFDetectorType::RPC : ILH::ToFDetectorType::TOF;
+    this->chi2           = part->getChi2();
+    this->rapidity       = part->Rapidity();
+
+    if(type == PROTON)
+        part -> calc4vectorProperties(HPhysicsConstants::mass(14)); //14 - proton, 45 - deuteron
+    else if(type == DEUTERON)
+        part -> calc4vectorProperties(HPhysicsConstants::mass(45)); //14 - proton, 45 - deuteron
+
+    TLorentzVector tl(part->Px(), part->Py(), part->Pz(), part->E());
+
+    this->momentumVector = tl;
+
+    this->pType = type;
+}
+
+ILH::ParticleDiff ILH::Particle::GetParticleDifference(const Particle &a, const Particle &b)
 {
     ILH::ParticleDiff diff;
     diff.deltaPhi1 = fmod(a.phi1 - b.phi1, 360);
@@ -36,7 +62,7 @@ ILH::ParticleDiff ILH::Particle::GetParticleDifference(const Particle& a,const P
     // Boost to pair cms
     fX = tMt / tM * (fX - tPt / tMt * tE1L);
     Double_t fT = TMath::Sqrt(TMath::Abs(fY * fY + fX * fX + fZ * fZ));
-    diff.qInv = fT;
+    diff.kstar = fT;
     return diff;
 }
 

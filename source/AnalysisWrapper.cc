@@ -3,6 +3,13 @@
 
 #define MIX_SIZE 15
 
+#if IS_SIM
+using HParticle = HParticleCandSim;
+#else
+using HParticle = HParticleCand;
+#endif
+
+
 Int_t getTargetPlateNumber(Double_t eventZvertex) //for Mar19 data
 { 
 	if(eventZvertex >= -63 && eventZvertex < -60) return 1;
@@ -44,12 +51,19 @@ private:
     HCategory* m_particleCandCat;
     HCategory* m_particleInfoCat;
 
+    #if IS_SIM && USE_KINE
+    HCategory* m_geantKineCat;
+    HGeantKine* m_geantKine;
+
+    #endif
+
+
     //hydra classes with information about colisions
-    HParticleCandSim* m_particleCand; // current reconstructed track info
+    HParticle* m_particleCand; // current reconstructed track info
     HEventHeader* m_eventHeader;    // meta information about event
     HParticleEvtInfo* m_particleInfo; // more information about the event
 
-    //classes needing higher hydra version, they reconstruct the information about MDC wires hit by a track
+    //shit doesnt work on older hydra
     HParticleMetaMatcher* m_matcher;
     HParticleWireInfo m_wireInfo;
 
@@ -66,8 +80,11 @@ private:
             {1,1,1,1},
             {1,1,1,1} };
         HDst::setupSpectrometer("mar19",mdcMods,"rich,mdc,tof,rpc,shower,wall,start,tbox");
-        HDst::setupParameterSources("root","","/cvmfs/hadessoft.gsi.de/param/real/mar19/allParam_Mar19_gen6_18112024.root","MAR19_dst_gen6");
-        //HDst::setupParameterSources("root","","/cvmfs/hadessoft.gsi.de/param/sim/mar19/allParam_mar19_sim_run_16000_gen6_26102024.root","MAR19_dst_gen6");
+
+        if(IS_SIM == 0)
+            HDst::setupParameterSources("root","","/cvmfs/hadessoft.gsi.de/param/real/mar19/allParam_Mar19_gen6_18112024.root","MAR19_dst_gen6");
+        if(IS_SIM == 1)
+            HDst::setupParameterSources("root","","/cvmfs/hadessoft.gsi.de/param/sim/mar19/allParam_mar19_sim_run_16000_gen6_26102024.root","MAR19_dst_gen6");
 
         return true;
     }
@@ -85,7 +102,11 @@ private:
             for (Int_t i = 0; i <= files->LastIndex() && nFiles < m_maxFiles; i++){
                 if(((TSystemFile*) files->At(i))->IsDirectory()) 
                     continue;
-                if(TString(((TSystemFile*)files->At(i))->GetName()).Contains("accepted")) {
+                if(TString(((TSystemFile*)files->At(i))->GetName()).Contains("accepted") && !IS_SIM) { 
+                    m_loop->addFile(inputFolder + "/" + ((TSystemFile*) files->At(i))->GetName());
+                    nFiles++;
+                }
+                else if(IS_SIM) { //sim files don't have "accepted" and "rejected"
                     m_loop->addFile(inputFolder + "/" + ((TSystemFile*) files->At(i))->GetName());
                     nFiles++;
                 }
@@ -93,9 +114,9 @@ private:
         }
     }
 
-    //techincal memory side of getting data from files
+    //technical memory side of getting data from files
     void setLoopInputsAndGetEntries() {
-        if(!m_loop->setInput("-*,+HParticleCand,+HParticleEvtInfo")){
+        if(!m_loop->setInput("-*,+HParticleCand,+HParticleEvtInfo,+HParticleBtRing,+HGeantKine,+HWallHit")){
             cout<<"#setInput - can't read categories!"<< endl;
             exit(1);
         }
@@ -117,11 +138,21 @@ private:
         m_particleCandCat = HCategoryManager::getCategory(catParticleCand);
         m_particleInfoCat = HCategoryManager::getCategory(catParticleEvtInfo);
 
-        /*HTaskSet *masterTaskSet = gHades->getTaskSet("all");
-        m_matcher = new HParticleMetaMatcher();
-        m_matcher->setDebug();
-	    m_matcher->setUseEMC(kFALSE);
-        masterTaskSet->add(m_matcher);*/
+        #if IS_SIM && USE_KINE
+        m_geantKineCat =  HCategoryManager::getCategory(catGeantKine);
+        if(!m_geantKineCat) {
+            std::cout << " ---------------------- KINE HAS NOT BEEN FOUND !!!!!!!!!!!!----";
+            exit(1);
+        }
+        #endif
+
+        if(USE_WIRES == 1) {
+            HTaskSet *masterTaskSet = gHades->getTaskSet("all");
+            m_matcher = new HParticleMetaMatcher();
+            m_matcher->setDebug();
+            m_matcher->setUseEMC(kFALSE);
+            masterTaskSet->add(m_matcher);
+        }
 
         if(!m_particleCandCat || !m_particleInfoCat) {
             std::cout << "RIP";
@@ -132,12 +163,12 @@ private:
     void setUpEvtChara() {
         TString ParameterfileEvChara = "/lustre/nyx/hades/user/bkardan/param/centrality_epcorr_mar19_ag158ag_3200A_glauber_gen5_pass3_2021_08.root";
         if(!m_evtChara.setParameterFile(ParameterfileEvChara)){
-        cout<<"#evtChara - Parameterfile not found !!!"<< endl;
-        exit(1);
+            cout<<"#evtChara - Parameterfile not found !!!"<< endl;
+            exit(1);
         }
         if(!m_evtChara.init()) {
-        cout <<"#evtChara - HParticleEvtChara cannot init!!!"<< endl;
-        exit(1);
+            cout <<"#evtChara - HParticleEvtChara cannot init!!!"<< endl;
+            exit(1);
         }
 
         //read about it more later!
@@ -172,7 +203,7 @@ private:
     void setUpCuts(ILH::Analysis* analysis) {
         TFile* protonCuts = new TFile("/lustre/hades/user/mwitkows/cuts/protonCuts.root","open");
 
-        TFile* deuteronCuts_dEdx = new TFile("/lustre/hades/user/mwitkows/cuts/Mar19AgAg1580_Gen6.root", "open");
+        TFile* deuteronCuts_dEdx = new TFile("/lustre/hades/user/mwitkows/cuts/Mar19AgAg1580_Gen6.root", "open"); //yoinked from somewhere
         TFile* deuteronCuts_betaMom = new TFile("/lustre/hades/user/mwitkows/cuts/deuteronCuts.root", "open");
 
         analysis->m_cutPBetaProtonToFbetaMom = protonCuts->Get<TCutG>("cut_ToFs2");
@@ -188,7 +219,7 @@ private:
             std::cout << "didn't get the cuts for protons!";
             exit(1);
         }
-        if(!analysis->m_cutPBetaDeuteronRPCdEdx) {
+        if(!analysis->m_cutPBetaDeuteronRPCdEdx || !analysis->m_cutPBetaDeuteronToFbetaMom) {
             std::cout << "didn't get the cuts for deuterons!";
             exit(1);
         }
@@ -199,11 +230,6 @@ private:
     }
 
     void analysisLoop() {
-        int massId;
-        if(TARGET_PARTICLE == 0) massId = 14;
-        if(TARGET_PARTICLE == 1) massId = 45;
-        if(TARGET_PARTICLE == 2) massId = -1; 
-
         Long64_t eventNumber = 0;
 
         ILH::Analysis* analysis = new ILH::Analysis();
@@ -263,19 +289,24 @@ private:
 
             for (Int_t track = 0; track < nTracks; track++) {
                 m_particleCand = HCategoryManager::getObject(m_particleCand, m_particleCandCat, track); //get out particle
-                
+                #if IS_SIM && USE_KINE
+                m_geantKine = HCategoryManager::getObject(m_geantKine, m_geantKineCat, track);
+                #endif
+
                 if (!m_particleCand->isFlagBit(Particle::kIsUsed)){ /*check if passed through sorter*/ continue; }
 
-                    
-                //==========================================================
-                // Get some information about the patricle
-                //==========================================================
-                
-                const Float_t mom      = m_particleCand -> getMomentum();
-                const Float_t beta     = m_particleCand -> getBeta();
+                // --------------- Get information required for cuts ---------------
                 const Short_t system   = m_particleCand -> getSystemUsed(); //whatever we hit RPC(0) or TOF(1)
+                const Double_t mom   = m_particleCand -> getMomentum();
+                const Double_t beta   = m_particleCand -> getBeta();
+                const Double_t mdcDeDx = m_particleCand->getMdcdEdx();
 
-                analysis->hist_mom_dedx_mdc_global->Fill(mom, m_particleCand->getMdcdEdx());  
+                // -------------- global histograms filling --------------------
+                analysis->hist_mom_dedx_mdc_global->Fill(mom, mdcDeDx);  
+                analysis->hist_beta_mom_global->Fill(mom, beta); 
+
+
+                //-------------------------------- PARTICLE DETECTION CUTS ---------------------------------------
 
                 bool passConditionTof_proton = false;
                 bool passConditionRPC_proton = false;
@@ -291,51 +322,59 @@ private:
                 
                 passConditionRPC_deuteron = 
                     (system == 0) && analysis->m_cutPBetaDeuteronRPCbetaMom->IsInside(mom, beta) 
-                    && analysis->m_cutPBetaDeuteronRPCdEdx->IsInside(mom, m_particleCand->getMdcdEdx());
+                    && analysis->m_cutPBetaDeuteronRPCdEdx->IsInside(mom, mdcDeDx);
 
                 passConditionTof_deuteron = 
                     (system == 1) && analysis->m_cutPBetaDeuteronToFbetaMom->IsInside(mom, beta) 
-                    && analysis->m_cutPBetaDeuteronToFdEdx->IsInside(mom, m_particleCand->getMdcdEdx());
+                    && analysis->m_cutPBetaDeuteronToFdEdx->IsInside(mom, mdcDeDx);
 
-                // analiza
-                if(passConditionRPC_proton || passConditionTof_proton || 
-                passConditionRPC_deuteron || passConditionTof_deuteron) {  
-                    analysis->hist_mom_dedx_mdc_global_deuterons->Fill(mom, m_particleCand->getMdcdEdx());
-                    analysis->hist_beta_mom_global->Fill(mom, beta); 
-
-                    //this->m_matcher->getWireInfoDirect(m_particleCand, m_wireInfo);          
+                // --------- analysis -------------------------------------------------------------
+                if(passConditionRPC_proton || passConditionTof_proton || passConditionRPC_deuteron || passConditionTof_deuteron) {  
                     
-                    m_particleCand -> calc4vectorProperties(HPhysicsConstants::mass(massId)); //14 - proton, 45 - deuteron
-                    TLorentzVector tl(m_particleCand->Px(), m_particleCand->Py(), m_particleCand->Pz(), m_particleCand->E());
-
-                    //std::array<std::vector<int>, 24> wires = CreateTrackLayers(m_wireInfo);
-
-                    ILH::Particle particleStruct;
-                    particleStruct.mom            = mom;
-                    particleStruct.beta           = beta;
-                    particleStruct.momentumVector = tl;
-                    particleStruct.phi1           = m_particleCand->getPhi();
-                    particleStruct.phi2           = m_particleCand->getPhi2();
-                    particleStruct.theta1         = m_particleCand->getTheta();
-                    particleStruct.theta2         = m_particleCand->getTheta2();
-                    particleStruct.R              = m_particleCand->getR();
-                    particleStruct.Z              = m_particleCand->getZ();
-                    particleStruct.tofType        = (system == 0) ? ILH::ToFDetectorType::RPC : ILH::ToFDetectorType::TOF;
-                    particleStruct.chi2           = m_particleCand->getChi2();
-                    particleStruct.rapidity       = m_particleCand->Rapidity();;
-                    //particleStruct.wires = wires;
-
+                    ILH::ParticleType type;
                     if(passConditionRPC_proton || passConditionTof_proton)
-                        particleStruct.pType = ILH::ParticleType::PROTON;
+                        type = ILH::ParticleType::PROTON;
                     else if(passConditionRPC_deuteron || passConditionTof_deuteron)
-                        particleStruct.pType = ILH::ParticleType::DEUTERON;
+                        type = ILH::ParticleType::DEUTERON;
+                    
+                    ILH::Particle particleObj(m_particleCand, type);//calcs 4mom-vector in constr
 
-                    event_struct.particles.push_back(particleStruct);
+                    // ---------- for purity checking ------------
+                    particleObj.isAccuratePerSim = false;
+                    #if IS_SIM
+                        if((passConditionRPC_proton  || passConditionTof_proton) && m_particleCand->getGeantPID() == 14)
+                            particleObj.isAccuratePerSim = true;
+                        if((passConditionRPC_deuteron  || passConditionTof_deuteron) && m_particleCand->getGeantPID() == 45)
+                            particleObj.isAccuratePerSim = true;
+                    #endif
+
+                    #if IS_SIM && USE_KINE 
+                    // IT ONLY CHANGES LORENTZ VECTOR
+                        HGeomVector v;
+                        m_geantKine->getMomentum(v);
+
+                        TLorentzVector kineVec(v.X(), v.Y(), v.Z(), m_geantKine->getE());//?????
+                        particleObj.momentumVector = kineVec;
+                    #endif
+
+                    
+                    if(USE_WIRES == 1) {
+                        this->m_matcher->getWireInfoDirect(m_particleCand, m_wireInfo); 
+                        std::array<std::vector<int>, 24> wires = CreateTrackLayers(m_wireInfo);
+                        particleObj.wires = wires;
+                    }
+
+                    if(PARTICLE_PAIR_TYPE_TO_CONSIDER == 0 && type == ILH::ParticleType::PROTON)
+                        event_struct.particles.push_back(particleObj);
+                    else if(PARTICLE_PAIR_TYPE_TO_CONSIDER == 1 && type == ILH::ParticleType::DEUTERON)
+                        event_struct.particles.push_back(particleObj);
+                    else if(PARTICLE_PAIR_TYPE_TO_CONSIDER == 2 && (type == ILH::ParticleType::DEUTERON || type == ILH::ParticleType::PROTON))
+                        event_struct.particles.push_back(particleObj);
                 }
                 
             }
 
-            //for now it fills only 1 centrality and only protons
+            //------------ fill by centrality, 0 - 0-10, 1 - 10-20, 2 - 20-40
             if(centrality > 0 && centrality <= 2 ) {
                 analysis->FillSignal(event_struct, 0);
                 analysis->event_buffer[0][event_struct.plate -1].push_back(event_struct);
@@ -349,7 +388,7 @@ private:
                 analysis->event_buffer[2][event_struct.plate -1].push_back(event_struct);
             }
             
-            //mix and clear buffers if they exceed 15 events -- FOR PROTONS
+            //------------- mix and clear buffers if they exceed MIX_SIZE events
             for(int centrality = 0; centrality < CENTRALITY_CLASSES_NUMBER; centrality++) 
                 for(int plate = 0; plate < 15; plate++) 
                     if(analysis->event_buffer[centrality][plate].size() > MIX_SIZE) {
@@ -365,8 +404,13 @@ private:
 public:
     bool RunAnalysis() {
         this->setUpHadesObj();
-        this->loadFiles("/lustre/nyx/hades/dst/mar19/gen6/ag158ag/3200A/070/root"); //path to gen6 silver-silver collisions dsts
-        //this->loadFiles("/lustre/nyx/hades/dstsim/mar19/ag1580ag/gen6/bmax8.6/no_enhancement_gcalor/root"); //path to simulations
+
+        if(!IS_SIM)
+            this->loadFiles("/lustre/nyx/hades/dst/mar19/gen6/ag158ag/3200A/070/root"); //path to gen6 silver-silver collisions dsts
+
+        if(IS_SIM)
+            this->loadFiles("/lustre/nyx/hades/dstsim/mar19/ag1580ag/gen6/bmax8.6/no_enhancement_gcalor/root/"); //path to simulations
+
         this->setLoopInputsAndGetEntries();
         this->getCategoriesAndMetaMatcher();
 
@@ -384,7 +428,7 @@ public:
         m_inputList = "";
         m_outfile = "test.root";
         m_nEventsDesired = -1;
-        m_maxFiles = 1;
+        m_maxFiles = 20;
     }
 
     AnalysisWrapper(TString inputlist, TString outfile, Long64_t nEventsDesired, Int_t maxFiles)

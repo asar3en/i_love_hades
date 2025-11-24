@@ -1,17 +1,17 @@
 #include "TFile.h"
 #include "TH2D.h"
 
-#define PARTICLE_TYPES_NUMBER 1
+#define PARTICLE_TYPES_NUMBER 0
 #define CENTRALITY_CLASSES_NUMBER 3
 
 void pretty_corr_funs() {
     const char* particleNames[3] = {"Protons", "Deuterons", "Protons-Deuterons"};
 
-    TFile* f = new TFile("../root_files/from_cube/d_d_full.root", "open");
+    TFile* f = new TFile("../root_files/current_proton/sim.root", "open");
 
-    TFile* output = new TFile("../root_files/output_d_d.root", "recreate");
+    TFile* output = new TFile("../root_files/proton_nice.root", "recreate");
     for(int cent = 0; cent < CENTRALITY_CLASSES_NUMBER; cent++) {
-        for(int flag = 0; flag < 7; flag++) {
+        for(int flag = 0; flag < 10; flag++) {
             TString nameSigDir = TString::Format("%d_%s_cent_%d", flag, particleNames[PARTICLE_TYPES_NUMBER], cent);
             f->cd(nameSigDir);
 
@@ -28,8 +28,8 @@ void pretty_corr_funs() {
             proj_flag->SetMarkerColor(kSpring+4);
             proj_flag->SetMarkerSize(3);
             proj_flag->GetYaxis()->SetRangeUser(0,2);
-            proj_flag->GetXaxis()->SetRangeUser(0,300);
-            proj_flag->Scale(1.0/proj_flag->GetBinContent(50));
+            proj_flag->GetXaxis()->SetRangeUser(0,3000);
+            proj_flag->Scale(1.0/proj_flag->GetBinContent(200));
 
             output->cd();
             proj_flag->SetDirectory(output);
