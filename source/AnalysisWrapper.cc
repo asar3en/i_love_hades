@@ -289,8 +289,13 @@ private:
 
             for (Int_t track = 0; track < nTracks; track++) {
                 m_particleCand = HCategoryManager::getObject(m_particleCand, m_particleCandCat, track); //get out particle
+
                 #if IS_SIM && USE_KINE
-                m_geantKine = HCategoryManager::getObject(m_geantKine, m_geantKineCat, track);
+                
+                HParticleCandSim* particleCand = HCategoryManager::getObject(particleCand, m_particleCandCat, track);
+                int geantTrack = particleCand->getGeantTrack();
+                m_geantKine = dynamic_cast<HGeantKine*>(m_geantKineCat->getObject(geantTrack-1));
+
                 #endif
 
                 if (!m_particleCand->isFlagBit(Particle::kIsUsed)){ /*check if passed through sorter*/ continue; }
@@ -350,6 +355,8 @@ private:
 
                     #if IS_SIM && USE_KINE 
                     // IT ONLY CHANGES LORENTZ VECTOR
+                        if(!m_geantKine->isPrimary()) //check if I dont have it other way around then it should be
+                            continue;
                         HGeomVector v;
                         m_geantKine->getMomentum(v);
 
@@ -357,7 +364,13 @@ private:
                         particleObj.momentumVector = kineVec;
                     #endif
 
-                    
+                    // ------------ fill single particle momenta histograms (here not higher cuz kine) ----------
+                    analysis->hist_px_py_pz->Fill(particleObj.momentumVector.X(), particleObj.momentumVector.Y(), particleObj.momentumVector.Z());
+                    analysis->hist_px_py->Fill(particleObj.momentumVector.X(), particleObj.momentumVector.Y());
+                    analysis->hist_py_pz->Fill(particleObj.momentumVector.Y(), particleObj.momentumVector.Z());
+                    analysis->hist_pz_px->Fill(particleObj.momentumVector.Z(), particleObj.momentumVector.X());
+
+
                     if(USE_WIRES == 1) {
                         this->m_matcher->getWireInfoDirect(m_particleCand, m_wireInfo); 
                         std::array<std::vector<int>, 24> wires = CreateTrackLayers(m_wireInfo);
@@ -428,7 +441,7 @@ public:
         m_inputList = "";
         m_outfile = "test.root";
         m_nEventsDesired = -1;
-        m_maxFiles = 20;
+        m_maxFiles = 5;
     }
 
     AnalysisWrapper(TString inputlist, TString outfile, Long64_t nEventsDesired, Int_t maxFiles)

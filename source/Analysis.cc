@@ -44,6 +44,7 @@ void ILH::Analysis::m_InsertIntoHist(ILH::Particle a, ILH::Particle b, int cent,
     if(openingAngleCond(16, 6)) flags |= (1 << 3);
     if(openingAngleCond(14, 7)) flags |= (1 << 4);
     if(openingAngleCond(16, 8)) flags |= (1 << 5);
+    if(A.isAccuratePerSim && B.isAccuratePerSim) flags |= (1 << 6);
 
     hist_pair_count_total->Fill(diff.kstar);
     if(A.isAccuratePerSim && B.isAccuratePerSim)
@@ -92,6 +93,10 @@ void ILH::Analysis::m_InsertIntoHist(ILH::Particle a, ILH::Particle b, int cent,
 void ILH::Analysis::CreateHistograms() {
     hist_pair_count_total = new TH1D("hist_pair_count_total", "Pair Count Total", 1000, 0, 3000);
     hist_pairs_count_confirmed = new TH1D("hist_pair_count_confirmed", "Pair Count Confirmed", 1000, 0, 3000);
+    hist_px_py_pz = new TH3D("px_py_pz", "Px vs Py vs Pz", 200, -3000, 3000, 200, -3000, 3000, 200, -3000, 3000);
+    hist_px_py = new TH2D("px_py", "Px vs Py", 200, -3000, 3000, 200, -3000, 3000);
+    hist_py_pz = new TH2D("py_pz", "Py vs Pz", 200, -3000, 3000, 200, -3000, 3000);
+    hist_pz_px = new TH2D("pz_px", "Pz vs Pz", 200, -3000, 3000, 200, -3000, 3000);
 
     for(int cent = 0; cent < CENTRALITY_CLASSES_NUMBER; cent++) {
         TString nameSig = TString::Format("flagFill_cent_%d", cent);
@@ -117,7 +122,7 @@ void ILH::Analysis::CreateHistograms() {
         this->hist_deltaR_kstar                 [flag][cent] = new TH2D("dR_k", "k* vs\\Delta R",100,0,3000, 100, -150, 150);
         this->hist_deltaZ_kstar                 [flag][cent] = new TH2D("dZ_k", "k* vs \\Delta R",100,0,3000, 100, -150, 150);
         this->hist_beta_mom     [flag][cent] = new TH2D("beta_mom", "beta(momentum)",1000,0, 3000, 1000, 0, 1.1);
-        this->hist_kt_kstar     [flag][cent] = new TH2D("kt_kstar", "k_T vs k*", 100, 0, 1, 100, 0, 3000);
+        this->hist_kt_kstar     [flag][cent] = new TH2D("kt_kstar", "k_T vs k*", 1000, 0, 1000, 100, 0, 3000);
     
         this->hist_Signal     [flag][cent] = new TH1D("Signal", "Pair k* Signal", 1000, 0, 1000);
 
@@ -142,6 +147,10 @@ void ILH::Analysis::SaveHistograms(TString outFileName) {
     TFile* outFile = new TFile(outFileName, "RECREATE");
     hist_beta_mom_global->Write();
     hist_mom_dedx_mdc_global->Write();
+    hist_px_py_pz->Write();
+    hist_px_py->Write();
+    hist_py_pz->Write();
+    hist_pz_px->Write();
 
     hist_pairs_count_confirmed->Divide(hist_pair_count_total);
     hist_pairs_count_confirmed->Write();

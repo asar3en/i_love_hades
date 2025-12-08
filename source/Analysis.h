@@ -4,7 +4,7 @@
 
 
 //SETTINGS CHECK BEFORE EVERY RUN
-#define PARTICLE_PAIR_TYPE_TO_CONSIDER 0 // 0 - p-p, 1 - d-d, 2 - p-d
+#define PARTICLE_PAIR_TYPE_TO_CONSIDER 1 // 0 - p-p, 1 - d-d, 2 - p-d
 
 // ----------------------------------------
 #define CENTRALITY_CLASSES_NUMBER 3 //1 - 0-40 centralities into same array, anything more than 1 is described in constructor
@@ -26,9 +26,13 @@ namespace ILH {
 
     class Analysis{
 
-        //analysis histograms
+        //------------------------------------- analysis histograms---------------------------------------------------
+
         TH2D* hist_flagFill[CENTRALITY_CLASSES_NUMBER];
         TH2D* hist_flagFill_BG[CENTRALITY_CLASSES_NUMBER];
+
+        //---------- pair histograms
+
 
         TH3D* hist_deltaPhi1_deltaTheta1_kstar       [FLAGS_NUMBER][CENTRALITY_CLASSES_NUMBER];
         TH3D* hist_deltaPhi2_deltaTheta2_kstar       [FLAGS_NUMBER][CENTRALITY_CLASSES_NUMBER];
@@ -72,6 +76,12 @@ namespace ILH {
         bool m_MixingParticleCheck(ILH::Particle& a, ILH::Particle& b); 
 
     public:
+         // ---------- global histograms -------------------------------------------------
+        TH3D* hist_px_py_pz;
+        TH2D* hist_px_py;
+        TH2D* hist_py_pz;
+        TH2D* hist_pz_px;
+
         TH2D* hist_beta_mom_global;
         TH2D* hist_mom_dedx_mdc_global;
 

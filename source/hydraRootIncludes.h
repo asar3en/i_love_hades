@@ -62,8 +62,8 @@
 #include "hdst.h"
 
 #define IS_SIM 1
-#define USE_KINE 1
-#define FLAGS_NUMBER 6 //number of individual flags that will be analyzed// 0 - not a simulation
+#define USE_KINE 0
+#define FLAGS_NUMBER 7 //number of individual flags that will be analyzed// 0 - not a simulation
 #define USE_WIRES 0 // 0 - do not use mdc wires
 
 
