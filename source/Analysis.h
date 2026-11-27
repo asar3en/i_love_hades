@@ -2,17 +2,6 @@
 #define _ANALYSIS_
 #include "Particle.h"
 
-
-//SETTINGS CHECK BEFORE EVERY RUN
-#define PARTICLE_PAIR_TYPE_TO_CONSIDER 0 // 0 - p-p, 1 - d-d, 2 - p-d
-
-// ----------------------------------------
-#define CENTRALITY_CLASSES_NUMBER 3 //1 - 0-40 centralities into same array, anything more than 1 is described in constructor
-#define SIG 0
-#define BG 1
-#define TARGET_PARTICLE 0 //DO NOT TOUCH THAT
-#define PLATES_NUMBER 15 //always stays 15
-
 namespace ILH {
 
     struct Event {
@@ -62,7 +51,7 @@ namespace ILH {
 
         void m_InsertIntoHist(ILH::Particle a, ILH::Particle b, int cent, int sigOrBG);
 
-        //returns true for particle pair that muches current PARTICLE_PAIR_TYPE_TO_CONSIDER mixing
+        //returns true for particle pair that matches current PARTICLE_PAIR_TYPE_TO_CONSIDER mixing
         bool m_MixingParticleCheck(ILH::Particle& a, ILH::Particle& b); 
 
         void Mixing(int cent, int plate);

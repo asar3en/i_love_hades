@@ -1,6 +1,8 @@
 #ifndef _HYDRA_ROOT_INCLUDES_
 #define _HYDRA_ROOT_INCLUDES_
 
+#include "Configuration.h"
+
 //c++ language includes used in almost every  file
 #include <iostream>
 #include <vector>
@@ -61,23 +63,17 @@
 #include <hparticlemetamatcher.h>
 #include "hdst.h"
 
-//has to be 1 if using kine too
-#define IS_SIM 1
 
-//probably want to use 1 on both of these if using kine
-#define USE_KINE 1
-#define USE_KINE_FULL 1 //loops through kine objects themselves instead of hpartcilecands
-
-#define FLAGS_NUMBER 6 //number of individual flags that will be analyzed// 0 - not a simulation
-#define USE_WIRES 0 // 0 - do not use mdc wires, if turned on, code in analysis.cc needs to be adjusted AND it will take forever to compute so fewer files/job
-
-#define MIX_SIZE 15
-
+//this is important
 #if IS_SIM
 using HParticle = HParticleCandSim;
 #else
 using HParticle = HParticleCand;
 #endif
+
+#define SIG 0
+#define BG 1
+#define PLATES_NUMBER 15
 
 
 #endif
