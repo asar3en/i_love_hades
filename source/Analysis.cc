@@ -16,7 +16,8 @@ void ILH::Analysis::m_InsertIntoHist(ILH::Particle a, ILH::Particle b, int cent,
     }
 
     ParticleDiff diff = ILH::Particle::GetParticleDifference(A,B);
-    diff.wires = ILH::Particle::GetWireDistances(A,B);
+    if(USE_WIRES)
+        diff.wires = ILH::Particle::GetWireDistances(A,B);
 
     Long64_t flags = 0b0;
 
@@ -27,6 +28,14 @@ void ILH::Analysis::m_InsertIntoHist(ILH::Particle a, ILH::Particle b, int cent,
             return false;
         else return true;
     };
+
+    //for cut ref histogram
+    int binX = this->cut_hist_dphi_dtheta_proton->GetXaxis()->FindBin(diff.deltaPhi1);
+    int binY = this->cut_hist_dphi_dtheta_proton->GetYaxis()->FindBin(diff.deltaTheta1);
+
+    /*
+    if(this->cut_hist_dphi_dtheta_deuteron->GetBinContent(binX, binY) <= cutoff) flags |= (1<< X);
+    */
 /*
     std::function<bool(float)> checkIfOneWirePairIsUnderCutoff = [diff](float cutoff) -> bool {
         for(const auto &dist: diff.wires) 
@@ -39,12 +48,11 @@ void ILH::Analysis::m_InsertIntoHist(ILH::Particle a, ILH::Particle b, int cent,
     double kT = ILH::Particle::GetkT(&A,&B);
 
     if(true)   flags |= (1 << 0); //default all goes flag
-    if(openingAngleCond(16, 7)) flags |= (1 << 1);
-    if(openingAngleCond(16, 9)) flags |= (1 << 2);
-    if(openingAngleCond(16, 6)) flags |= (1 << 3);
-    if(openingAngleCond(14, 7)) flags |= (1 << 4);
-    if(openingAngleCond(16, 8)) flags |= (1 << 5);
-    if(A.isAccuratePerSim && B.isAccuratePerSim) flags |= (1 << 6);
+    if(this->cut_hist_dphi_dtheta_proton_deuteron->GetBinContent(binX, binY) >= 0.9) flags |= (1 << 1);
+    if(this->cut_hist_dphi_dtheta_proton_deuteron->GetBinContent(binX, binY) >= 0.92) flags |= (1 << 2);
+    if(this->cut_hist_dphi_dtheta_proton_deuteron->GetBinContent(binX, binY) >= 0.94) flags |= (1 << 3);
+    if(openingAngleCond(14.32, 2.29)) flags |= (1 << 4);
+    if(openingAngleCond(16, 7)) flags |= (1 << 5);
 
     hist_pair_count_total->Fill(diff.kstar);
     if(A.isAccuratePerSim && B.isAccuratePerSim)
@@ -57,12 +65,6 @@ void ILH::Analysis::m_InsertIntoHist(ILH::Particle a, ILH::Particle b, int cent,
         hist_flagFill[cent]->Fill(diff.kstar, i);
 
         hist_Signal                     [i][cent]->Fill(diff.kstar);
-
-        hist_deltaPhi1_deltaTheta1_kstar [i][cent]->Fill(diff.kstar, diff.deltaPhi1, diff.deltaTheta1);
-        hist_deltaPhi2_deltaTheta2_kstar [i][cent]->Fill(diff.kstar, diff.deltaPhi2, diff.deltaTheta2);
-        hist_chi22_chi12_kstar           [i][cent]->Fill(diff.kstar, (A.chi2*B.chi2));
-        hist_deltaR_kstar                [i][cent]->Fill(diff.kstar, (A.R - B.R));
-        hist_deltaZ_kstar                [i][cent]->Fill(diff.kstar, (A.Z - B.Z));
         hist_kt_kstar     [i][cent]->Fill(kT, diff.kstar);
 
         hist_dphi_dtheta                [i][cent]->Fill(diff.deltaPhi1, diff.deltaTheta1);
@@ -77,12 +79,6 @@ void ILH::Analysis::m_InsertIntoHist(ILH::Particle a, ILH::Particle b, int cent,
         hist_flagFill_BG[cent]->Fill(diff.kstar, i);
 
         hist_Background                    [i][cent]->Fill(diff.kstar);
-        
-        hist_deltaPhi1_deltaTheta1_kstar_BG [i][cent]->Fill(diff.kstar, diff.deltaPhi1, diff.deltaTheta1);
-        hist_deltaPhi2_deltaTheta2_kstar_BG [i][cent]->Fill(diff.kstar, diff.deltaPhi2, diff.deltaTheta2);
-        hist_chi22_chi12_kstar_BG           [i][cent]->Fill(diff.kstar, (A.chi2*B.chi2));
-        hist_deltaR_kstar_BG                [i][cent]->Fill(diff.kstar, (A.R - B.R));
-        hist_deltaZ_kstar_BG                [i][cent]->Fill(diff.kstar, (A.Z - B.Z));
 
         hist_dphi_dtheta_BG                [i][cent]->Fill(diff.deltaPhi1, diff.deltaTheta1);
         hist_beta_mom_BG                   [i][cent]->Fill(A.mom, A.beta);
@@ -91,12 +87,19 @@ void ILH::Analysis::m_InsertIntoHist(ILH::Particle a, ILH::Particle b, int cent,
 }
 
 void ILH::Analysis::CreateHistograms() {
+    TH1::SetDefaultSumw2();
+
     hist_pair_count_total = new TH1D("hist_pair_count_total", "Pair Count Total", 1000, 0, 3000);
     hist_pairs_count_confirmed = new TH1D("hist_pair_count_confirmed", "Pair Count Confirmed", 1000, 0, 3000);
-    hist_px_py_pz = new TH3D("px_py_pz", "Px vs Py vs Pz", 200, -3000, 3000, 200, -3000, 3000, 200, -3000, 3000);
+    hist_px_py_pz = new TH3D("px_py_pz", "Px vs Py vs Pz", 100, -3000, 3000, 100, -3000, 3000, 100, -3000, 3000);
     hist_px_py = new TH2D("px_py", "Px vs Py", 200, -3000, 3000, 200, -3000, 3000);
     hist_py_pz = new TH2D("py_pz", "Py vs Pz", 200, -3000, 3000, 200, -3000, 3000);
     hist_pz_px = new TH2D("pz_px", "Pz vs Pz", 200, -3000, 3000, 200, -3000, 3000);
+
+    hist_single_px  = new TH1D("px_single", "px", 200, 0, 3000);
+    hist_single_py  = new TH1D("py_single", "py", 200, 0, 3000);
+    hist_single_pz  = new TH1D("pz_single", "pz", 200, 0, 3000);
+    hist_single_E  = new TH1D("e_single", "E", 200, 0, 3000);
 
     for(int cent = 0; cent < CENTRALITY_CLASSES_NUMBER; cent++) {
         TString nameSig = TString::Format("flagFill_cent_%d", cent);
@@ -112,35 +115,24 @@ void ILH::Analysis::CreateHistograms() {
     this->hist_beta_mom_global = new TH2D("beta_mom_global", "beta(momentum)",1000,0, 3000, 1000, 0, 1.1);
     this->hist_mom_dedx_mdc_global = new TH2D("dedx_mdc_global", "mdc dedx(momentum)",1000,0, 3000, 1000, 0, 200);
 
-    for(int flag = 0; flag < FLAGS_NUMBER; flag++)
-            for(int cent = 0; cent < CENTRALITY_CLASSES_NUMBER; cent++) {
-        
-        this->hist_deltaPhi1_deltaTheta1_kstar  [flag][cent] = new TH3D("dphi1_dtheta1_k", "k* vs \\Delta \\phi_1 vs \\Delta_theta_1",100,0,3000, 50, -360, 360, 50,-100,100);
-        this->hist_deltaPhi2_deltaTheta2_kstar  [flag][cent] = new TH3D("dphi2_dtheta2_k", "k* vs \\Delta \\phi_2 vs \\Delta_theta_2",100,0,3000,  50, -360, 360, 50,-100,100);
-        this->hist_dphi_dtheta                 [flag][cent] = new TH2D("dphi_dtheta", "DPhi vs DTheta",720,-360, 360, 720, -360, 360);
-        this->hist_chi22_chi12_kstar            [flag][cent] = new TH2D("chi2_times_chi2_k", "k* vs\\chi_2^2 * \\chi_2^2",100,0,3000, 100, 0, 100);
-        this->hist_deltaR_kstar                 [flag][cent] = new TH2D("dR_k", "k* vs\\Delta R",100,0,3000, 100, -150, 150);
-        this->hist_deltaZ_kstar                 [flag][cent] = new TH2D("dZ_k", "k* vs \\Delta R",100,0,3000, 100, -150, 150);
-        this->hist_beta_mom     [flag][cent] = new TH2D("beta_mom", "beta(momentum)",1000,0, 3000, 1000, 0, 1.1);
-        this->hist_kt_kstar     [flag][cent] = new TH2D("kt_kstar", "k_T vs k*", 1000, 0, 1000, 100, 0, 3000);
-    
-        this->hist_Signal     [flag][cent] = new TH1D("Signal", "Pair k* Signal", 1000, 0, 1000);
+    for (int flag = 0; flag < FLAGS_NUMBER; ++flag) {
+        for (int cent = 0; cent < CENTRALITY_CLASSES_NUMBER; ++cent) {
 
-    
-        this->hist_deltaPhi1_deltaTheta1_kstar_BG  [flag][cent] = new TH3D("dphi1_dtheta1_k_BG", "k* vs \\Delta \\phi_1 vs \\Delta_theta_1",100,0,3000, 50, -360, 360, 50,-100,100);
-        this->hist_deltaPhi2_deltaTheta2_kstar_BG  [flag][cent] = new TH3D("dphi2_dtheta2_k_BG", "k* vs \\Delta \\phi_2 vs \\Delta_theta_2",100,0,3000,  50, -360, 360, 50,-100,100);
-        this->hist_dphi_dtheta_BG                 [flag][cent] = new TH2D("dphi_dtheta_BG", "DPhi vs DTheta",720,-360, 360, 720, -360, 360);
-        this->hist_chi22_chi12_kstar_BG            [flag][cent] = new TH2D("chi2_times_chi2_k_BG", "k* vs\\chi_2^2 * \\chi_2^2",100,0,3000, 100, 0, 100);
-        this->hist_deltaR_kstar_BG                 [flag][cent] = new TH2D("dR_k_BG", "k* vs\\Delta R",100,0,3000, 100, -150, 150);
-        this->hist_deltaZ_kstar_BG                 [flag][cent] = new TH2D("dZ_k_BG", "k* vs \\Delta R",100,0,3000, 100, -150, 150);
-        this->hist_beta_mom_BG                    [flag][cent] = new TH2D("beta_mom_BG", "beta(momentum)",1000,0, 3000, 1000, 0, 1.1);
-    
-        this->hist_Background  [flag][cent] = new TH1D("Background", "Pair k* Signal", 1000, 0, 1000);
+            hist_dphi_dtheta[flag][cent] = new TH2D(Form("%d_%d_dphi_dtheta", flag, cent), "DPhi vs DTheta", 2000, -360, 360, 2000, -360, 360);
+            hist_beta_mom[flag][cent] = new TH2D(Form("%d_%d_beta_mom", flag, cent), "beta(momentum)", 1000, 0, 3000, 1000, 0, 1.1);
+            hist_kt_kstar[flag][cent] = new TH2D(Form("%d_%d_kt_kstar", flag, cent), "k_{T} vs k*", 1000, 0, 1000, 100, 0, 3000);
 
-        if(USE_WIRES == 1)
-            this->hist_wireDistance [flag][cent] = new TH1D("wire_distances_BG", "Wire Distances", 16, -1.5, 14.5);              
-        
+            hist_Signal[flag][cent] = new TH1D(Form("%d_%d_Signal", flag, cent), "Pair k* Signal", 1000, 0, 1000);
+
+            hist_dphi_dtheta_BG[flag][cent] = new TH2D(Form("%d_%d_dphi_dtheta_BG", flag, cent), "DPhi vs DTheta", 2000, -360, 360, 2000, -360, 360);
+            hist_beta_mom_BG[flag][cent] = new TH2D(Form("%d_%d_beta_mom_BG", flag, cent), "beta(momentum)", 1000, 0, 3000, 1000, 0, 1.1);
+
+            hist_Background[flag][cent] = new TH1D(Form("%d_%d_Background", flag, cent), "Pair k* Background", 1000, 0, 1000);
+
+            if (USE_WIRES == 1) hist_wireDistance[flag][cent] = new TH1D(Form("%d_%d_wire_distances_BG", flag, cent), "Wire Distances", 16, -1.5, 14.5);
+        }
     }
+    
 }
 
 void ILH::Analysis::SaveHistograms(TString outFileName) {
@@ -151,6 +143,11 @@ void ILH::Analysis::SaveHistograms(TString outFileName) {
     hist_px_py->Write();
     hist_py_pz->Write();
     hist_pz_px->Write();
+
+    hist_single_px->Write();
+    hist_single_py->Write();
+    hist_single_pz->Write();
+    hist_single_E->Write();
 
     hist_pairs_count_confirmed->Divide(hist_pair_count_total);
     hist_pairs_count_confirmed->Write();
@@ -175,24 +172,13 @@ void ILH::Analysis::SaveHistograms(TString outFileName) {
         TDirectory* dirCent = outFile->mkdir(nameSig);
         dirCent->cd();
 
-        this->hist_deltaPhi1_deltaTheta1_kstar  [flag][cent]->Write();
-        this->hist_deltaPhi2_deltaTheta2_kstar  [flag][cent]->Write();
         this->hist_dphi_dtheta                 [flag][cent]->Write();
-        this->hist_chi22_chi12_kstar            [flag][cent]->Write();
-        this->hist_deltaR_kstar                 [flag][cent]->Write();
-        this->hist_deltaZ_kstar                 [flag][cent]->Write();
         this->hist_beta_mom     [flag][cent]->Write();
         this->hist_kt_kstar     [flag][cent]->Write();
     
         this->hist_Signal     [flag][cent]->Write();
 
-    
-        this->hist_deltaPhi1_deltaTheta1_kstar_BG  [flag][cent]->Write();
-        this->hist_deltaPhi2_deltaTheta2_kstar_BG  [flag][cent]->Write();
         this->hist_dphi_dtheta_BG                 [flag][cent]->Write();
-        this->hist_chi22_chi12_kstar_BG            [flag][cent]->Write();
-        this->hist_deltaR_kstar_BG                 [flag][cent]->Write();
-        this->hist_deltaZ_kstar_BG                 [flag][cent]->Write();
         this->hist_beta_mom_BG                    [flag][cent]->Write();
     
         this->hist_Background  [flag][cent]->Write();
@@ -210,6 +196,16 @@ void ILH::Analysis::FillSignal(Event &ev, int cent) {
         for(int j = i+1; j < ev.particles.size(); j++)
             if(m_MixingParticleCheck(ev.particles[i], ev.particles[j]))
                 this->m_InsertIntoHist(ev.particles[i], ev.particles[j], cent, SIG);
+}
+
+void ILH::Analysis::MixAndClearAllPlatesCent()
+{
+    for(int centrality = 0; centrality < CENTRALITY_CLASSES_NUMBER; centrality++) 
+        for(int plate = 0; plate < 15; plate++) 
+            if(this->event_buffer[centrality][plate].size() > MIX_SIZE) {
+                this->Mixing(centrality, plate);
+                this->event_buffer[centrality][plate].clear();
+            }
 }
 
 //make it more readable sometime later

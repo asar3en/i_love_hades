@@ -18,7 +18,7 @@ namespace ILH {
 
     class Particle {
     private:
-        static std::array<std::pair<std::vector<int>, std::vector<int>>, 24> 
+        static std::array<std::pair<std::vector<int>, std::vector<int>>, 24>
             m_CreatePairLayers(const std::array<std::vector<int>, 24>  &track1, const std::array<std::vector<int>, 24>  &track2);
 
     public:
@@ -64,7 +64,7 @@ namespace ILH {
 
         //does not calculate wire differences
         [[nodiscard]] static ParticleDiff GetParticleDifference(const Particle& a, const Particle& b);
-        
+
         [[nodiscard]] static std::array<int, 24> GetWireDistances(const Particle& a, const Particle& b);
     };
 }

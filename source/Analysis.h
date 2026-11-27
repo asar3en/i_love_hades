@@ -4,7 +4,7 @@
 
 
 //SETTINGS CHECK BEFORE EVERY RUN
-#define PARTICLE_PAIR_TYPE_TO_CONSIDER 1 // 0 - p-p, 1 - d-d, 2 - p-d
+#define PARTICLE_PAIR_TYPE_TO_CONSIDER 0 // 0 - p-p, 1 - d-d, 2 - p-d
 
 // ----------------------------------------
 #define CENTRALITY_CLASSES_NUMBER 3 //1 - 0-40 centralities into same array, anything more than 1 is described in constructor
@@ -26,6 +26,7 @@ namespace ILH {
 
     class Analysis{
 
+
         //------------------------------------- analysis histograms---------------------------------------------------
 
         TH2D* hist_flagFill[CENTRALITY_CLASSES_NUMBER];
@@ -33,13 +34,7 @@ namespace ILH {
 
         //---------- pair histograms
 
-
-        TH3D* hist_deltaPhi1_deltaTheta1_kstar       [FLAGS_NUMBER][CENTRALITY_CLASSES_NUMBER];
-        TH3D* hist_deltaPhi2_deltaTheta2_kstar       [FLAGS_NUMBER][CENTRALITY_CLASSES_NUMBER];
         TH2D* hist_dphi_dtheta                      [FLAGS_NUMBER][CENTRALITY_CLASSES_NUMBER];
-        TH2D* hist_chi22_chi12_kstar                 [FLAGS_NUMBER][CENTRALITY_CLASSES_NUMBER];
-        TH2D* hist_deltaR_kstar                      [FLAGS_NUMBER][CENTRALITY_CLASSES_NUMBER];
-        TH2D* hist_deltaZ_kstar                      [FLAGS_NUMBER][CENTRALITY_CLASSES_NUMBER];
         TH2D* hist_beta_mom                         [FLAGS_NUMBER][CENTRALITY_CLASSES_NUMBER];
 
         TH1D* hist_Signal                         [FLAGS_NUMBER][CENTRALITY_CLASSES_NUMBER];
@@ -47,12 +42,7 @@ namespace ILH {
 
         TH2D* hist_kt_kstar                         [FLAGS_NUMBER][CENTRALITY_CLASSES_NUMBER];
 
-        TH3D* hist_deltaPhi1_deltaTheta1_kstar_BG    [FLAGS_NUMBER][CENTRALITY_CLASSES_NUMBER];
-        TH3D* hist_deltaPhi2_deltaTheta2_kstar_BG    [FLAGS_NUMBER][CENTRALITY_CLASSES_NUMBER];
         TH2D* hist_dphi_dtheta_BG                   [FLAGS_NUMBER][CENTRALITY_CLASSES_NUMBER];
-        TH2D* hist_chi22_chi12_kstar_BG              [FLAGS_NUMBER][CENTRALITY_CLASSES_NUMBER];
-        TH2D* hist_deltaR_kstar_BG                   [FLAGS_NUMBER][CENTRALITY_CLASSES_NUMBER];
-        TH2D* hist_deltaZ_kstar_BG                   [FLAGS_NUMBER][CENTRALITY_CLASSES_NUMBER];
         TH2D* hist_beta_mom_BG                      [FLAGS_NUMBER][CENTRALITY_CLASSES_NUMBER];
 
         TH1D* hist_Background                      [FLAGS_NUMBER][CENTRALITY_CLASSES_NUMBER];
@@ -75,6 +65,8 @@ namespace ILH {
         //returns true for particle pair that muches current PARTICLE_PAIR_TYPE_TO_CONSIDER mixing
         bool m_MixingParticleCheck(ILH::Particle& a, ILH::Particle& b); 
 
+        void Mixing(int cent, int plate);
+
     public:
          // ---------- global histograms -------------------------------------------------
         TH3D* hist_px_py_pz;
@@ -87,6 +79,15 @@ namespace ILH {
 
         std::vector<ILH::Event> event_buffer[CENTRALITY_CLASSES_NUMBER][PLATES_NUMBER];
 
+        
+        //---------------------- single particle histograms ------------------------------
+
+        TH1D* hist_single_px;
+        TH1D* hist_single_py;
+        TH1D* hist_single_pz;
+        TH1D* hist_single_E;
+
+
         //cuts on beta momentum
         TCutG * m_cutPBetaProtonToFbetaMom;
         TCutG * m_cutPBetaProtonRPCbetaMom;
@@ -95,14 +96,15 @@ namespace ILH {
         TCutG * m_cutPBetaDeuteronToFdEdx;
         TCutG * m_cutPBetaDeuteronRPCdEdx;
 
-
+        TH2D* cut_hist_dphi_dtheta_deuteron;
+        TH2D* cut_hist_dphi_dtheta_proton;
+        TH2D* cut_hist_dphi_dtheta_proton_deuteron;
 
         void CreateHistograms();
         void SaveHistograms(TString outFileName);
 
         void FillSignal(Event& ev, int cent);
-
-        void Mixing(int cent, int plate);
+        void MixAndClearAllPlatesCent();
 
 
         Analysis() {

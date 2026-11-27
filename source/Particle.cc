@@ -66,7 +66,7 @@ ILH::ParticleDiff ILH::Particle::GetParticleDifference(const Particle &a, const 
     return diff;
 }
 
-std::array<std::pair<std::vector<int>, std::vector<int>>, 24> 
+std::array<std::pair<std::vector<int>, std::vector<int>>, 24>
         ILH::Particle::m_CreatePairLayers(const std::array<std::vector<int>, 24>  &track1, const std::array<std::vector<int>, 24>  &track2)
 {
     std::array<std::pair<std::vector<int>, std::vector<int>>, 24>  pairLayers;
@@ -89,8 +89,8 @@ std::array<int, 24> ILH::Particle::GetWireDistances(const Particle& a, const Par
                     for(const auto& wire2: layer.second)
                         minDistance = std::min(minDistance, std::abs(static_cast<long>(wire1) - static_cast<long>(wire2)));
                 return minDistance;
-            } 
-            else 
+            }
+            else
                 return -1;
         };
 
