@@ -13,6 +13,7 @@ namespace ILH {
         Double_t deltaPhi1, deltaPhi2;
         Double_t deltaTheta1, deltaTheta2;
         Double_t kstar;
+        Double_t kstar_kine;
         std::array<int, 24>  wires;
     };
 
@@ -32,6 +33,7 @@ namespace ILH {
         ToFDetectorType tofType;
 
         TLorentzVector momentumVector;
+        TLorentzVector kineMomentumVector;
 
         ILH::ParticleType pType;
 
@@ -40,7 +42,7 @@ namespace ILH {
         Double_t R;
         Double_t Z;
 
-        bool isAccuratePerSim; //if not runnning a sim then false by default
+        bool isAccuratePerSim = false;
 
         std::array<std::vector<int>, 24>  wires; //mdc wires hit info from hparticlemetamather
 

@@ -1,4 +1,5 @@
 #include "Analysis.h"
+#include "Configuration.h"
 
 void ILH::Analysis::m_InsertIntoHist(ILH::Particle a, ILH::Particle b, int cent, int sigOrBG) {
     ILH::Particle A,B;
@@ -19,9 +20,12 @@ void ILH::Analysis::m_InsertIntoHist(ILH::Particle a, ILH::Particle b, int cent,
     if(USE_WIRES)
         diff.wires = ILH::Particle::GetWireDistances(A,B);
 
+    if(USE_KINE == 2)
+        diff.kstar = diff.kstar_kine; //simpler than wrtiting 20 ifs
+
     Long64_t flags = 0b0;
 
-    //HERE PUT ALL THE DIFFERENT FLAGS THAT YOU WANT TO LOOK AT
+    //----------------------------------------- HERE PUT ALL THE DIFFERENT FLAGS THAT YOU WANT TO LOOK AT
 
     std::function<bool(double, double)> openingAngleCond = [A,B](double phi, double theta) -> bool {
         if(((TMath::Abs(A.theta1 - B.theta1) < theta) && (TMath::Abs(A.phi1-B.phi1) < phi)))
@@ -48,11 +52,11 @@ void ILH::Analysis::m_InsertIntoHist(ILH::Particle a, ILH::Particle b, int cent,
     double kT = ILH::Particle::GetkT(&A,&B);
 
     if(true)   flags |= (1 << 0); //default all goes flag
-    if(this->cut_hist_dphi_dtheta_proton_deuteron->GetBinContent(binX, binY) >= 0.9) flags |= (1 << 1);
-    if(this->cut_hist_dphi_dtheta_proton_deuteron->GetBinContent(binX, binY) >= 0.92) flags |= (1 << 2);
-    if(this->cut_hist_dphi_dtheta_proton_deuteron->GetBinContent(binX, binY) >= 0.94) flags |= (1 << 3);
-    if(openingAngleCond(14.32, 2.29)) flags |= (1 << 4);
-    if(openingAngleCond(16, 7)) flags |= (1 << 5);
+    //if(this->cut_hist_dphi_dtheta_proton_deuteron->GetBinContent(binX, binY) >= 0.9) flags |= (1 << 1);
+    //if(this->cut_hist_dphi_dtheta_proton_deuteron->GetBinContent(binX, binY) >= 0.92) flags |= (1 << 2);
+    //if(this->cut_hist_dphi_dtheta_proton_deuteron->GetBinContent(binX, binY) >= 0.94) flags |= (1 << 3);
+    if(openingAngleCond(14.32, 2.29)) flags |= (1 << 1);
+    if(openingAngleCond(16, 7)) flags |= (1 << 2);
 
     hist_pair_count_total->Fill(diff.kstar);
     if(A.isAccuratePerSim && B.isAccuratePerSim)
@@ -65,11 +69,16 @@ void ILH::Analysis::m_InsertIntoHist(ILH::Particle a, ILH::Particle b, int cent,
         hist_flagFill[cent]->Fill(diff.kstar, i);
 
         hist_Signal                     [i][cent]->Fill(diff.kstar);
+        if(USE_KINE > 0)
+            hist_Signal_Kine                [i][cent]->Fill(diff.kstar_kine);
+
         hist_kt_kstar     [i][cent]->Fill(kT, diff.kstar);
 
         hist_dphi_dtheta                [i][cent]->Fill(diff.deltaPhi1, diff.deltaTheta1);
         hist_beta_mom                   [i][cent]->Fill(A.mom, A.beta);
         hist_beta_mom                   [i][cent]->Fill(B.mom, B.beta);
+        if(USE_KINE == 1)
+            hist_sim_vs_kine            [i][cent]->Fill(diff.kstar, diff.kstar_kine);
     }
 
     else if(sigOrBG == 1)
@@ -79,6 +88,8 @@ void ILH::Analysis::m_InsertIntoHist(ILH::Particle a, ILH::Particle b, int cent,
         hist_flagFill_BG[cent]->Fill(diff.kstar, i);
 
         hist_Background                    [i][cent]->Fill(diff.kstar);
+        if(USE_KINE > 0)
+            hist_Background_Kine               [i][cent]->Fill(diff.kstar_kine);
 
         hist_dphi_dtheta_BG                [i][cent]->Fill(diff.deltaPhi1, diff.deltaTheta1);
         hist_beta_mom_BG                   [i][cent]->Fill(A.mom, A.beta);
@@ -123,11 +134,15 @@ void ILH::Analysis::CreateHistograms() {
             hist_kt_kstar[flag][cent] = new TH2D(Form("%d_%d_kt_kstar", flag, cent), "k_{T} vs k*", 1000, 0, 1000, 100, 0, 3000);
 
             hist_Signal[flag][cent] = new TH1D(Form("%d_%d_Signal", flag, cent), "Pair k* Signal", 1000, 0, 1000);
+            hist_Signal_Kine[flag][cent] = new TH1D(Form("%d_%d_Signal_Kine", flag, cent), "Pair k* Signal Kine", 1000, 0, 1000);
 
             hist_dphi_dtheta_BG[flag][cent] = new TH2D(Form("%d_%d_dphi_dtheta_BG", flag, cent), "DPhi vs DTheta", 2000, -360, 360, 2000, -360, 360);
             hist_beta_mom_BG[flag][cent] = new TH2D(Form("%d_%d_beta_mom_BG", flag, cent), "beta(momentum)", 1000, 0, 3000, 1000, 0, 1.1);
 
             hist_Background[flag][cent] = new TH1D(Form("%d_%d_Background", flag, cent), "Pair k* Background", 1000, 0, 1000);
+            hist_Background_Kine[flag][cent] = new TH1D(Form("%d_%d_Background_Kine", flag, cent), "Pair k* Background Kine", 1000, 0, 1000);
+
+            hist_sim_vs_kine[flag][cent] = new TH2D(Form("%d_%d_Sim_vs_Recon", flag, cent), "k*sim vs k*recon", 200, 0, 1000, 200, 0, 1000);
 
             if (USE_WIRES == 1) hist_wireDistance[flag][cent] = new TH1D(Form("%d_%d_wire_distances_BG", flag, cent), "Wire Distances", 16, -1.5, 14.5);
         }
@@ -177,11 +192,15 @@ void ILH::Analysis::SaveHistograms(TString outFileName) {
         this->hist_kt_kstar     [flag][cent]->Write();
     
         this->hist_Signal     [flag][cent]->Write();
+        this->hist_Signal_Kine     [flag][cent]->Write();
 
         this->hist_dphi_dtheta_BG                 [flag][cent]->Write();
         this->hist_beta_mom_BG                    [flag][cent]->Write();
     
         this->hist_Background  [flag][cent]->Write();
+        this->hist_Background_Kine  [flag][cent]->Write();
+
+        this->hist_sim_vs_kine[flag][cent]->Write();
 
         if(USE_WIRES == 1)
             this->hist_wireDistance [flag][cent]->Write();

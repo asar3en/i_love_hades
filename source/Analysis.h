@@ -27,6 +27,7 @@ namespace ILH {
         TH2D* hist_beta_mom                         [FLAGS_NUMBER][CENTRALITY_CLASSES_NUMBER];
 
         TH1D* hist_Signal                         [FLAGS_NUMBER][CENTRALITY_CLASSES_NUMBER];
+        TH1D* hist_Signal_Kine                    [FLAGS_NUMBER][CENTRALITY_CLASSES_NUMBER];
         TH1D* hist_correlationFunction              [FLAGS_NUMBER][CENTRALITY_CLASSES_NUMBER];
 
         TH2D* hist_kt_kstar                         [FLAGS_NUMBER][CENTRALITY_CLASSES_NUMBER];
@@ -35,6 +36,7 @@ namespace ILH {
         TH2D* hist_beta_mom_BG                      [FLAGS_NUMBER][CENTRALITY_CLASSES_NUMBER];
 
         TH1D* hist_Background                      [FLAGS_NUMBER][CENTRALITY_CLASSES_NUMBER];
+        TH1D* hist_Background_Kine                      [FLAGS_NUMBER][CENTRALITY_CLASSES_NUMBER];
         TH1D* hist_correlationFunction_BG           [FLAGS_NUMBER][CENTRALITY_CLASSES_NUMBER];
 
         //mdc wire stuff
@@ -42,6 +44,9 @@ namespace ILH {
         TH2D* hist_qinv_wires_BG;
         TH1D* hist_wireDistance                  [FLAGS_NUMBER][CENTRALITY_CLASSES_NUMBER];
         TH1D* hist_wireDistance_BG               [FLAGS_NUMBER][CENTRALITY_CLASSES_NUMBER];
+
+        //kine vs sim stuff
+        TH2D* hist_sim_vs_kine               [FLAGS_NUMBER][CENTRALITY_CLASSES_NUMBER];
 
         TH1D* hist_pair_count_total;
         TH1D* hist_pairs_count_confirmed;

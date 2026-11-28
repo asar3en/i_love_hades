@@ -1,3 +1,4 @@
+#include "Configuration.h"
 #include "hydraRootIncludes.h"
 #include "Analysis.h"
 
@@ -251,135 +252,129 @@ private:
         }
     }
 
-    void hgeantkineLoop() {
-        #if IS_SIM && USE_KINE && USE_KINE_FULL
-        Long64_t eventNumber = 0;
-
-        ILH::Analysis* analysis = new ILH::Analysis();
-
-        this->setUpCuts(analysis);
-
-        for(Long64_t event = 0; event < m_nEvents; event++ ) {
-            Int_t nbytes = m_loop->nextEvent(event); //get event
-
-            HTool::printProgress(event, m_nEvents, 1, "Analyzed events: ");
-
-            m_eventHeader = gHades->getCurrentEvent()->getHeader();
-            m_particleInfo = HCategoryManager::getObject(m_particleInfo, m_particleInfoCat, 0);
-
-            Int_t nTracks = m_geantKineCat->getEntries();//--------------------
-            HGeomVector EventVertex = m_eventHeader->getVertexReco().getPos();
-
-            if (!m_particleInfo->isGoodEvent(Particle::kGoodVertexClust)
-                || !m_particleInfo->isGoodEvent(Particle::kGoodVertexCand)
-                || !m_particleInfo->isGoodEvent(Particle::kGoodSTART)
-                || !m_particleInfo->isGoodEvent(Particle::kNoFlashMDC)
-                || !m_particleInfo->isGoodEvent(Particle::kGoodTRIGGER)
-                || !m_particleInfo->isGoodEvent(Particle::kNoVETO)
-                || !m_particleInfo->isGoodEvent(Particle::kGoodSTARTVETO)
-                || !m_particleInfo->isGoodEvent(Particle::kGoodSTARTMETA)
-                || !m_particleInfo->isGoodEvent(Particle::kNoSTART)) continue;
-        
-            //-------------------------------------------------------------------------------
-            // Centrality & plate selection
-            //-------------------------------------------------------------------------------
-
-            Int_t centrality = m_evtChara.getCentralityClass(m_eCentEst, m_eCentClass);
-            //1(0-10%) - 7(60-70%) ... 0:Overflow max:Underflow
-            //1(0-5%) 2(5-10%) 3(10-15%), when set on k5
-            
-            Int_t plate = getTargetPlateNumber(EventVertex.getZ());
-            //number between 1-15, -1 means outside the target
-
-            if(centrality<1 || centrality>8 || plate<1) continue;
-            //take 0-40% centrality with good plate
-
-            //----------------------------- SET UP EVENTS TO GET INTO THE BUFFERS ----------------------
-
-            ILH::Event event_struct;
-            event_struct.eventID = eventNumber;
-            event_struct.centrality = centrality;
-            event_struct.plate = plate;
-
-            eventNumber++;
-
-            //loop po całej kategorii hgeantkine
-            for (Int_t track = 0; track < nTracks; track++) {
-                m_geantKine = HCategoryManager::getObject(m_geantKine, m_geantKineCat, track);
-
-                // --------------- Get information required for cuts ---------------
-
-                if(!m_geantKine->isPrimary()) 
-                        continue;
-
-                HGeomVector v;
-                m_geantKine->getMomentum(v);
-
-                const Short_t system   = m_geantKine -> getSystem(); //change
-                const Double_t mom   = v.length();  //check if this is equiv to getMoem
-   
-                // -------------- global histograms filling --------------------
-                analysis->hist_mom_dedx_mdc_global->Fill(mom, 0);  
-                analysis->hist_beta_mom_global->Fill(mom, 0); 
-
-
-                //-------------------------------- PARTICLE DETECTION CUTS ---------------------------------------            
-                bool passConditionRPC_proton = (m_geantKine->getID() == 14) && system == 0;
-
-                bool passConditionTof_proton = (m_geantKine->getID() == 14) && system == 1;
-                
-                bool passConditionRPC_deuteron = (m_geantKine->getID() == 45) && system == 0;
-
-                bool passConditionTof_deuteron = (m_geantKine->getID() == 45) && system == 1;
-
-                // --------- analysis -------------------------------------------------------------
-                if(passConditionRPC_proton || passConditionTof_proton || passConditionRPC_deuteron || passConditionTof_deuteron) {  
-                    
-                    ILH::ParticleType type;
-                    if(passConditionRPC_proton || passConditionTof_proton)
-                        type = ILH::ParticleType::PROTON;
-                    else if(passConditionRPC_deuteron || passConditionTof_deuteron)
-                        type = ILH::ParticleType::DEUTERON;
-                    
-
-
-                    ILH::Particle particleObj;//calcs 4mom-vector in constr
-                    particleObj.theta1 = m_geantKine->getThetaDeg();
-                    particleObj.phi1 = m_geantKine->getPhiDeg();
-                    particleObj.pType = type;
-
-                    particleObj.isAccuratePerSim = true; //by nature of it being full sim
-
-
-                    TLorentzVector kineVec(v.X(), v.Y(), v.Z(), m_geantKine->getE());
-                    particleObj.momentumVector = kineVec;
-                    
-                    if (mom < 400) continue;
-
-                    // ------------ fill single particle momenta histograms (here not higher cuz kine) ----------
-                    analysis->hist_px_py_pz->Fill(particleObj.momentumVector.X(), particleObj.momentumVector.Y(), particleObj.momentumVector.Z());
-                    analysis->hist_px_py->Fill(particleObj.momentumVector.X(), particleObj.momentumVector.Y());
-                    analysis->hist_py_pz->Fill(particleObj.momentumVector.Y(), particleObj.momentumVector.Z());
-                    analysis->hist_pz_px->Fill(particleObj.momentumVector.Z(), particleObj.momentumVector.X());
-
-
-                    if(PARTICLE_PAIR_TYPE_TO_CONSIDER == 0 && type == ILH::ParticleType::PROTON)
-                        event_struct.particles.push_back(particleObj);
-                    else if(PARTICLE_PAIR_TYPE_TO_CONSIDER == 1 && type == ILH::ParticleType::DEUTERON)
-                        event_struct.particles.push_back(particleObj);
-                    else if(PARTICLE_PAIR_TYPE_TO_CONSIDER == 2 && (type == ILH::ParticleType::DEUTERON || type == ILH::ParticleType::PROTON))
-                        event_struct.particles.push_back(particleObj);
-                }
-                
+    void trackLoop(ILH::Event& event_struct, Int_t nTracks, ILH::Analysis const* analysis) {
+        for (Int_t track = 0; track < nTracks; track++) {
+            if(USE_KINE < 2) {
+                m_particleCand = HCategoryManager::getObject(m_particleCand, m_particleCandCat, track); //get out particle for sim or real data
+                 if (!m_particleCand->isFlagBit(Particle::kIsUsed)){ /*check if passed through sorter*/ continue; }
+            }
+            else {
+                m_geantKine = HCategoryManager::getObject(m_geantKine, m_geantKineCat, track); //get out particle for USE_KINE = 2 run
+                if(!m_geantKine->isPrimary())  continue;
             }
 
-            this->FillSignal(centrality, event_struct, analysis);
-            analysis->MixAndClearAllPlatesCent();
-        }
 
-        analysis->SaveHistograms(m_outfile);
-        delete analysis;
-        #endif
+            if(USE_KINE == 1 && IS_SIM) { //gets corresponding HGeantKineTrack and uses alongside HPartcileCandSim
+                int geantTrack = m_particleCand->getGeantTrack();
+                m_geantKine = dynamic_cast<HGeantKine*>(m_geantKineCat->getObject(geantTrack-1));
+            }
+
+            bool passConditionRPC_proton, passConditionTof_proton, passConditionRPC_deuteron, passConditionTof_deuteron;
+            bool passCondition_proton, passCondition_deuteron, passCondition_proton_deuteron, isProton, isDeuteron;
+
+
+            // --------------- CUTS SECTION ---------------
+            if(USE_KINE < 2){
+                //graphical cuts are used when we have data for them
+                const Short_t system   = m_particleCand -> getSystemUsed(); //whatever we hit RPC(0) or TOF(1)
+                const Double_t mom   = m_particleCand -> getMomentum();
+                const Double_t beta   = m_particleCand -> getBeta();
+                const Double_t mdcDeDx = m_particleCand->getMdcdEdx();
+
+                // -------------- global histograms filling --------------------
+                analysis->hist_mom_dedx_mdc_global->Fill(mom, mdcDeDx);
+                analysis->hist_beta_mom_global->Fill(mom, beta);
+                //-------------------------------- PARTICLE DETECTION CUTS ---------------------------------------
+                passConditionRPC_proton =
+                (system == 0) && analysis->m_cutPBetaProtonRPCbetaMom->IsInside(mom, beta);
+
+                passConditionTof_proton =
+                (system == 1) && analysis->m_cutPBetaProtonToFbetaMom->IsInside(mom, beta);
+
+                passConditionRPC_deuteron =
+                (system == 0) && analysis->m_cutPBetaDeuteronRPCbetaMom->IsInside(mom, beta)
+                && analysis->m_cutPBetaDeuteronRPCdEdx->IsInside(mom, mdcDeDx);
+
+                passConditionTof_deuteron =
+                (system == 1) && analysis->m_cutPBetaDeuteronToFbetaMom->IsInside(mom, beta)
+                && analysis->m_cutPBetaDeuteronToFdEdx->IsInside(mom, mdcDeDx);
+            } else if (USE_KINE == 2) {
+                //kine has no data for graphical cuts so we cheat by checking PID
+                const Short_t system   = m_geantKine -> getSystem();
+                passConditionRPC_proton = (m_geantKine->getID() == 14) && system == 0;
+                passConditionTof_proton = (m_geantKine->getID() == 14) && system == 1;
+                passConditionRPC_deuteron = (m_geantKine->getID() == 45) && system == 0;
+                passConditionTof_deuteron = (m_geantKine->getID() == 45) && system == 1;
+            }
+
+            isProton = passConditionRPC_proton || passConditionTof_proton;
+            isDeuteron = passConditionRPC_deuteron || passConditionTof_deuteron;
+
+            passCondition_proton = isProton && (PARTICLE_PAIR_TYPE_TO_CONSIDER == 0);
+            passCondition_deuteron = isDeuteron && (PARTICLE_PAIR_TYPE_TO_CONSIDER == 1);
+            passCondition_proton_deuteron = (isProton || isDeuteron) && (PARTICLE_PAIR_TYPE_TO_CONSIDER == 2);
+
+
+            // --------- analysis -------------------------------------------------------------
+            if(passCondition_proton || passCondition_deuteron || passCondition_proton_deuteron) {
+
+                ILH::ParticleType type = isProton ? ILH::ParticleType::PROTON : ILH::ParticleType::DEUTERON;
+
+                //in general, momentumVector = null if USE_KINE = 2 and kineMomentumVector = null if USE_KINE = 0
+                ILH::Particle particleObj;
+                if(USE_KINE < 2) //calling constructor for USE_KINE = 2 would crash, momentum gets calced in constructor
+                    particleObj = ILH::Particle(m_particleCand, type);//calcs 4mom-vector in constr for sim or real data
+                if(USE_KINE != 0) {
+                    HGeomVector v;
+                    m_geantKine->getMomentum(v); //need to calculate this manually
+                    TLorentzVector kineVec(v.X(), v.Y(), v.Z(), m_geantKine->getE());
+                    particleObj.kineMomentumVector = kineVec;
+                }
+                if(USE_KINE == 2) {
+                    particleObj.tofType = (m_geantKine -> getSystem() == 0) ? ILH::ToFDetectorType::RPC : ILH::ToFDetectorType::TOF;
+                    particleObj.theta1 = m_geantKine->getThetaDeg(); //both of these will be either empty or error if I call constructor
+                    particleObj.phi1 = m_geantKine->getPhiDeg(); //without HParticle making sense.
+                    particleObj.mom = particleObj.kineMomentumVector.P();
+                }
+
+                //IMPORTANT: throw out all trash
+                if(particleObj.mom < 400) continue;
+
+                //Get Wires info
+                if(USE_WIRES && USE_KINE < 2) {
+                    this->m_matcher->getWireInfoDirect(m_particleCand, m_wireInfo);
+                    std::array<std::vector<int>, 24> wires = CreateTrackLayers(m_wireInfo);
+                    particleObj.wires = wires;
+                }
+
+                // ---------- SIMULATION PURTIY CHECKING ------------
+                if(USE_KINE == 2)
+                    particleObj.isAccuratePerSim = true;
+                #if IS_SIM && USE_KINE < 2 //will not compile since no getGeantPID in HParticleCand
+                if(isProton && m_particleCand->getGeantPID() == 14)
+                    particleObj.isAccuratePerSim = true;
+                if(isDeuteron&& m_particleCand->getGeantPID() == 45)
+                    particleObj.isAccuratePerSim = true;
+                #endif
+
+                // ------------ Fill single particle momenta histograms (here not higher cuz kine) ----------
+
+                TLorentzVector vectorForFilling = (USE_KINE < 2) ? particleObj.momentumVector : particleObj.kineMomentumVector;
+
+                analysis->hist_single_px->Fill(vectorForFilling.X());
+                analysis->hist_single_py->Fill(vectorForFilling.Y());
+                analysis->hist_single_pz->Fill(vectorForFilling.Z());
+                analysis->hist_single_E->Fill(vectorForFilling.E());
+
+                analysis->hist_px_py_pz->Fill(vectorForFilling.X(), vectorForFilling.Y(), vectorForFilling.Z());
+                analysis->hist_px_py->Fill(vectorForFilling.X(), vectorForFilling.Y());
+                analysis->hist_py_pz->Fill(vectorForFilling.Y(), vectorForFilling.Z());
+                analysis->hist_pz_px->Fill(vectorForFilling.Z(), vectorForFilling.X());
+
+                event_struct.particles.push_back(particleObj);
+            }
+
+        }
     }
 
     void analysisLoop() {
@@ -396,7 +391,14 @@ private:
 
             m_eventHeader = gHades->getCurrentEvent()->getHeader();
             m_particleInfo = HCategoryManager::getObject(m_particleInfo, m_particleInfoCat, 0);
-            Int_t nTracks = m_particleCandCat->getEntries();
+
+            //Tracks for HParticleCandSim and HGeantKine are numbered differently
+            //Check Configuration.h to see which tracks will be running
+            Int_t nTracks = (USE_KINE == 2)
+                ? m_geantKineCat->getEntries()
+                : m_particleCandCat->getEntries();
+
+
             HGeomVector EventVertex = m_eventHeader->getVertexReco().getPos();
 
             if (!m_particleInfo->isGoodEvent(Particle::kGoodVertexClust)
@@ -439,119 +441,8 @@ private:
             m_sorter.fill(HParticleTrackSorter::selectHadrons); // fill only with good hadrons
             m_sorter.selectBest(Particle::kIsBestRKSorter, Particle::kIsHadronSorter);
 
-            for (Int_t track = 0; track < nTracks; track++) {
-                m_particleCand = HCategoryManager::getObject(m_particleCand, m_particleCandCat, track); //get out particle
-
-                if(IS_SIM && USE_KINE) {
-                    HParticleCandSim* particleCand = HCategoryManager::getObject(particleCand, m_particleCandCat, track);
-                    int geantTrack = particleCand->getGeantTrack();
-                    m_geantKine = dynamic_cast<HGeantKine*>(m_geantKineCat->getObject(geantTrack-1));             
-                }
-
-                if (!m_particleCand->isFlagBit(Particle::kIsUsed)){ /*check if passed through sorter*/ continue; }
-
-                // --------------- Get information required for cuts ---------------
-                const Short_t system   = m_particleCand -> getSystemUsed(); //whatever we hit RPC(0) or TOF(1)
-                const Double_t mom   = m_particleCand -> getMomentum();
-                const Double_t beta   = m_particleCand -> getBeta();
-                const Double_t mdcDeDx = m_particleCand->getMdcdEdx();
-
-                // -------------- global histograms filling --------------------
-                analysis->hist_mom_dedx_mdc_global->Fill(mom, mdcDeDx);  
-                analysis->hist_beta_mom_global->Fill(mom, beta); 
-
-
-                //-------------------------------- PARTICLE DETECTION CUTS ---------------------------------------            
-                bool passConditionRPC_proton = 
-                (system == 0) && analysis->m_cutPBetaProtonRPCbetaMom->IsInside(mom, beta);
-
-                bool passConditionTof_proton = 
-                (system == 1) && analysis->m_cutPBetaProtonToFbetaMom->IsInside(mom, beta);
-                
-                bool passConditionRPC_deuteron = 
-                    (system == 0) && analysis->m_cutPBetaDeuteronRPCbetaMom->IsInside(mom, beta) 
-                    && analysis->m_cutPBetaDeuteronRPCdEdx->IsInside(mom, mdcDeDx);
-
-                bool passConditionTof_deuteron = 
-                    (system == 1) && analysis->m_cutPBetaDeuteronToFbetaMom->IsInside(mom, beta) 
-                    && analysis->m_cutPBetaDeuteronToFdEdx->IsInside(mom, mdcDeDx);
-
-                // --------- analysis -------------------------------------------------------------
-                if(passConditionRPC_proton || passConditionTof_proton || passConditionRPC_deuteron || passConditionTof_deuteron) {  
-                    
-                    ILH::ParticleType type;
-                    if(passConditionRPC_proton || passConditionTof_proton) {
-                        if(PARTICLE_PAIR_TYPE_TO_CONSIDER == 1)
-                            continue;
-                        type = ILH::ParticleType::PROTON;
-                    }
-                    else if(passConditionRPC_deuteron || passConditionTof_deuteron) {
-                        if(PARTICLE_PAIR_TYPE_TO_CONSIDER == 0)
-                            continue;
-                        type = ILH::ParticleType::DEUTERON;
-                    }
-                    
-                    ILH::Particle particleObj(m_particleCand, type);//calcs 4mom-vector in constr
-
-                    if(particleObj.mom < 400) continue;
-
-                    // ---------- for purity checking ------------
-                    particleObj.isAccuratePerSim = false;
-                    #if IS_SIM //will not compile since no getGeantPID in HParticleCand
-                        if((passConditionRPC_proton  || passConditionTof_proton) && m_particleCand->getGeantPID() == 14)
-                            particleObj.isAccuratePerSim = true;
-                        if((passConditionRPC_deuteron  || passConditionTof_deuteron) && m_particleCand->getGeantPID() == 45)
-                            particleObj.isAccuratePerSim = true;
-                    #endif
-
-                    // ------------ fill single particle momenta histograms (here not higher cuz kine) ----------
-
-                    if(USE_WIRES) {
-                        this->m_matcher->getWireInfoDirect(m_particleCand, m_wireInfo);
-                        std::array<std::vector<int>, 24> wires = CreateTrackLayers(m_wireInfo);
-                        particleObj.wires = wires;
-                    }
-
-                    //rewrite this later because holy shit my eyes hurt
-                    if(PARTICLE_PAIR_TYPE_TO_CONSIDER == 0 && type == ILH::ParticleType::PROTON) {
-                        event_struct.particles.push_back(particleObj);
-                        analysis->hist_single_px->Fill(particleObj.momentumVector.X());
-                        analysis->hist_single_py->Fill(particleObj.momentumVector.Y());
-                        analysis->hist_single_pz->Fill(particleObj.momentumVector.Z());
-                        analysis->hist_single_E->Fill(particleObj.momentumVector.E());
-
-                        analysis->hist_px_py_pz->Fill(particleObj.momentumVector.X(), particleObj.momentumVector.Y(), particleObj.momentumVector.Z());
-                        analysis->hist_px_py->Fill(particleObj.momentumVector.X(), particleObj.momentumVector.Y());
-                        analysis->hist_py_pz->Fill(particleObj.momentumVector.Y(), particleObj.momentumVector.Z());
-                        analysis->hist_pz_px->Fill(particleObj.momentumVector.Z(), particleObj.momentumVector.X());
-                    }
-                    else if(PARTICLE_PAIR_TYPE_TO_CONSIDER == 1 && type == ILH::ParticleType::DEUTERON) {
-                        event_struct.particles.push_back(particleObj);
-                        analysis->hist_single_px->Fill(particleObj.momentumVector.X());
-                        analysis->hist_single_py->Fill(particleObj.momentumVector.Y());
-                        analysis->hist_single_pz->Fill(particleObj.momentumVector.Z());
-                        analysis->hist_single_E->Fill(particleObj.momentumVector.E());
-
-                        analysis->hist_px_py_pz->Fill(particleObj.momentumVector.X(), particleObj.momentumVector.Y(), particleObj.momentumVector.Z());
-                        analysis->hist_px_py->Fill(particleObj.momentumVector.X(), particleObj.momentumVector.Y());
-                        analysis->hist_py_pz->Fill(particleObj.momentumVector.Y(), particleObj.momentumVector.Z());
-                        analysis->hist_pz_px->Fill(particleObj.momentumVector.Z(), particleObj.momentumVector.X());
-                    }
-                    else if(PARTICLE_PAIR_TYPE_TO_CONSIDER == 2 && (type == ILH::ParticleType::DEUTERON || type == ILH::ParticleType::PROTON)){
-                        event_struct.particles.push_back(particleObj);
-                        analysis->hist_single_px->Fill(particleObj.momentumVector.X());
-                        analysis->hist_single_py->Fill(particleObj.momentumVector.Y());
-                        analysis->hist_single_pz->Fill(particleObj.momentumVector.Z());
-                        analysis->hist_single_E->Fill(particleObj.momentumVector.E());
-
-                        analysis->hist_px_py_pz->Fill(particleObj.momentumVector.X(), particleObj.momentumVector.Y(), particleObj.momentumVector.Z());
-                        analysis->hist_px_py->Fill(particleObj.momentumVector.X(), particleObj.momentumVector.Y());
-                        analysis->hist_py_pz->Fill(particleObj.momentumVector.Y(), particleObj.momentumVector.Z());
-                        analysis->hist_pz_px->Fill(particleObj.momentumVector.Z(), particleObj.momentumVector.X());
-                    }
-                }
-                
-            }
+            //------------------------------------------ IMPORTANT --------------------------------
+            trackLoop(event_struct, nTracks, analysis);
 
             this->FillSignal(centrality, event_struct, analysis);
             analysis->MixAndClearAllPlatesCent();
@@ -578,10 +469,7 @@ public:
 
         this->setUpEvtChara();
 
-        if(USE_KINE_FULL)
-            this->hgeantkineLoop(); //this loops over all particles created in before geant
-        else
-            this->analysisLoop();
+        this->analysisLoop();
         
 
         return true;

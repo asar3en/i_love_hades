@@ -11,7 +11,7 @@
 #define USE_KINE 1 //0 - HGeantKine is ommited, 1 - HGeantKine is being calculated alongside for each HParticleCandSim, 2 - loops over HGeantKine tracks exclusively and ignores HParticleCandSim
 
 
-#define FLAGS_NUMBER 6 //how many different flags you fill out in ILH::Analysis::m_InsertIntoHist
+#define FLAGS_NUMBER 3 //how many different flags you fill out in ILH::Analysis::m_InsertIntoHist
 
 #define CENTRALITY_CLASSES_NUMBER 3 //1 - 0-40 centralities into same array, anything more than 1 is described in constructor
 //you can change it, but you have to play around with AnalysisWrapper.cc putting stuff into centrality bins

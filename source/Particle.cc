@@ -1,4 +1,6 @@
 #include "Particle.h"
+#include "Configuration.h"
+#include "TLorentzVector.h"
 
 ILH::Particle::Particle(HParticle *part, ParticleType type)
 {
@@ -35,34 +37,40 @@ ILH::ParticleDiff ILH::Particle::GetParticleDifference(const Particle &a, const 
     diff.deltaTheta1 = fmod(a.theta1 - b.theta1, 360);
     diff.deltaTheta2 = fmod(a.theta2 - b.theta2, 360);
 
-    TLorentzVector tlv1 = a.momentumVector;
-    TLorentzVector tlv2 = b.momentumVector;
+    std::function<Double_t(const TLorentzVector&, const TLorentzVector&)> calc_kstar = [](const TLorentzVector& tlv1, const TLorentzVector& tlv2) {
+        Double_t tPx = tlv1.Px() + tlv2.Px();
+        Double_t tPy = tlv1.Py() + tlv2.Py();
+        Double_t tPz = tlv1.Pz() + tlv2.Pz();
+        Double_t tE  = tlv1.E()  + tlv2.E();
+        Double_t tPt = tPx * tPx + tPy * tPy;
+        Double_t tMt = tE * tE - tPz * tPz;  // mCVK;
+        Double_t tM  = TMath::Sqrt(tMt - tPt);
+        tMt = TMath::Sqrt(tMt);
+        tPt = TMath::Sqrt(tPt);
 
-    Double_t tPx = tlv1.Px() + tlv2.Px();
-    Double_t tPy = tlv1.Py() + tlv2.Py();
-    Double_t tPz = tlv1.Pz() + tlv2.Pz();
-    Double_t tE  = tlv1.E()  + tlv2.E();
-    Double_t tPt = tPx * tPx + tPy * tPy;
-    Double_t tMt = tE * tE - tPz * tPz;  // mCVK;
-    Double_t tM  = TMath::Sqrt(tMt - tPt);
-    tMt = TMath::Sqrt(tMt);
-    tPt = TMath::Sqrt(tPt);
+        // Boost to LCMS
+        Double_t tBeta  = tPz / tE;
+        Double_t tGamma = tE / tMt;
+        Double_t fZ     = tGamma * (tlv1.Pz() - tBeta * tlv1.E());
+        Double_t tE1L   = tGamma * (tlv1.E() - tBeta * tlv1.Pz());
 
-   // Boost to LCMS
-    Double_t tBeta  = tPz / tE;
-    Double_t tGamma = tE / tMt;
-    Double_t fZ     = tGamma * (tlv1.Pz() - tBeta * tlv1.E());
-    Double_t tE1L   = tGamma * (tlv1.E() - tBeta * tlv1.Pz());
+        // Transform to LCMS
+        // Rotate in transverse plane
+        Double_t fX = (tlv1.Px() * tPx + tlv1.Py() * tPy) / tPt;
+        Double_t fY = (-tlv1.Px() * tPy + tlv1.Py() * tPx) / tPt;
 
-   // Transform to LCMS
-   // Rotate in transverse plane
-    Double_t fX = (tlv1.Px() * tPx + tlv1.Py() * tPy) / tPt;
-    Double_t fY = (-tlv1.Px() * tPy + tlv1.Py() * tPx) / tPt;
+        // Boost to pair cms
+        fX = tMt / tM * (fX - tPt / tMt * tE1L);
+        Double_t fT = TMath::Sqrt(TMath::Abs(fY * fY + fX * fX + fZ * fZ));
 
-    // Boost to pair cms
-    fX = tMt / tM * (fX - tPt / tMt * tE1L);
-    Double_t fT = TMath::Sqrt(TMath::Abs(fY * fY + fX * fX + fZ * fZ));
-    diff.kstar = fT;
+        return fT;
+    };
+
+    diff.kstar = calc_kstar(a.momentumVector, b.momentumVector);
+    if(USE_KINE > 0)
+        diff.kstar_kine = calc_kstar(a.kineMomentumVector, b.kineMomentumVector);
+
+
     return diff;
 }
 
